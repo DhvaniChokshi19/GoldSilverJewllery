@@ -1,66 +1,77 @@
 @import "./tokens.css";
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   GLOBAL STYLES & REUSABLE THEME UTILITIES
+   GLOBAL STYLES & REUSABLE LUXURY THEME UTILITIES
    ═══════════════════════════════════════════════════════════════════════════ */
 
 body {
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
+  background-color: var(--bg-canvas);
+  color: var(--text-ink);
   font-family: var(--font-body);
   margin: 0;
   padding: 0;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-heading);
+  letter-spacing: -0.015em;
 }
 
-/* Theme Utilities */
-.bg-theme-page {
-  background-color: var(--bg-primary);
+/* Gold Gradient Text */
+.gold-gradient-text {
+  background: linear-gradient(135deg, #a87932 0%, #c89d54 50%, #8c6428 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
-.bg-theme-card {
-  background-color: var(--bg-surface);
+/* Silver Gradient Text */
+.silver-gradient-text {
+  background: linear-gradient(135deg, #64748b 0%, #94a3b8 50%, #475569 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
-.bg-theme-hover {
-  background-color: var(--bg-surface-hover);
+/* Tabular numerals for live rates, weights, and invoices */
+.tabular-nums-luxury {
+  font-variant-numeric: tabular-nums;
 }
 
-.text-theme-primary {
-  color: var(--text-primary);
+/* Luxury Card */
+.luxury-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-subtle);
+  border-radius: 1.25rem;
+  transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.text-theme-secondary {
-  color: var(--text-secondary);
+.luxury-card:hover {
+  border-color: var(--border-gold);
+  box-shadow: var(--shadow-card);
+  transform: translateY(-2px);
 }
 
-.text-theme-muted {
-  color: var(--text-muted);
+/* Luxury Gold Button */
+.btn-gold {
+  background: linear-gradient(135deg, #bfa05d 0%, #9e7b3b 100%);
+  color: #ffffff;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 14px -2px rgba(158, 123, 59, 0.35);
+  transition: all 0.25s ease;
 }
 
-.text-theme-gold {
-  color: var(--text-gold);
+.btn-gold:hover {
+  background: linear-gradient(135deg, #cbac6b 0%, #8f6c2c 100%);
+  box-shadow: 0 6px 20px -2px rgba(158, 123, 59, 0.45);
+  transform: translateY(-1px);
 }
 
-.border-theme {
-  border-color: var(--border-color);
-}
-
-.card-theme {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--card-shadow);
-  border-radius: 1rem;
-}
-
-.card-theme:hover {
-  border-color: var(--border-color-hover);
-}
-
+/* Badges */
 .badge-gold {
   background-color: var(--badge-gold-bg);
   color: var(--badge-gold-text);
@@ -73,10 +84,31 @@ h1, h2, h3, h4, h5, h6 {
   border: 1px solid var(--badge-emerald-border);
 }
 
-/* Gold Gradient Text */
-.gold-gradient-text {
-  background: var(--accent-gold-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+.badge-silver {
+  background-color: var(--badge-silver-bg);
+  color: var(--badge-silver-text);
+  border: 1px solid var(--badge-silver-border);
+}
+
+.badge-garnet {
+  background-color: var(--badge-garnet-bg);
+  color: var(--badge-garnet-text);
+  border: 1px solid var(--badge-garnet-border);
+}
+
+/* Section divider ornament */
+.ornament-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  color: var(--border-gold);
+}
+
+.ornament-divider::before,
+.ornament-divider::after {
+  content: "";
+  height: 1px;
+  width: 60px;
+  background: linear-gradient(to right, transparent, var(--border-gold), transparent);
 }

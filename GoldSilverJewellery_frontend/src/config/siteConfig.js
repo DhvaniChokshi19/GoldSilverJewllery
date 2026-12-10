@@ -21,12 +21,13 @@ export const SITE_CONFIG = {
   
   // Default base market rates (in INR per gram)
   defaultRates: {
-    gold24k: 7450,
-    gold22k: 6830,
-    gold18k: 5590,
-    gold14k: 4350,
-    silver999: 89,
-    silver925: 82,
+    gold24k: 10640,
+    gold22k: 9750,
+    gold20k: 8860,
+    gold18k: 7980,
+    gold14k: 6200,
+    silver999: 125,
+    silver925: 116,
     gold24kChange: 0.45,
     silver999Change: -0.12,
     lastUpdated: new Date().toLocaleDateString("en-IN", {
@@ -37,6 +38,50 @@ export const SITE_CONFIG = {
       minute: "2-digit"
     })
   }
+};
+
+/**
+ * Resolve per-gram bullion rate for a given metal and purity label.
+ */
+export const getRateForMetalPurity = (rates, metal = "gold", purity = "22k") => {
+  const effectiveRates = rates || SITE_CONFIG.defaultRates;
+  const normMetal = String(metal || "gold").toLowerCase();
+  const normPurity = String(purity || "22k").toLowerCase();
+
+  if (normMetal === "silver") {
+    return effectiveRates.silver999 || SITE_CONFIG.defaultRates.silver999;
+  }
+
+  const gold24k = effectiveRates.gold24k || SITE_CONFIG.defaultRates.gold24k;
+  if (normPurity.includes("24")) return gold24k;
+  if (normPurity.includes("20")) {
+    return effectiveRates.gold20k || Math.round(gold24k * (20 / 24));
+  }
+  return effectiveRates.gold22k || SITE_CONFIG.defaultRates.gold22k;
+};
+
+/**
+ * Normalize a backend or fallback product record into a consistent UI shape.
+ */
+export const normalizeProduct = (product, fallbackImage = "") => {
+  if (!product) return null;
+  const inferredMetal =
+    product.metal ||
+    product.collectionId?.name ||
+    (product.name?.toLowerCase().includes("silver") ? "Silver" : "Gold");
+
+  const parsedWeight =
+    typeof product.weight === "string"
+      ? parseFloat(product.weight) || 10
+      : product.weight || 10;
+
+  return {
+    ...product,
+    metal: inferredMetal,
+    category: product.category || product.categoryId?.name || product.label || "Jewellery",
+    weight: parsedWeight,
+    image: product.image || product.images?.[0] || fallbackImage,
+  };
 };
 
 /**
@@ -134,4 +179,14 @@ export const getWhatsAppInquiryUrl = ({
   }
 
   return `https://wa.me/${rawNumber}?text=${encodeURIComponent(text)}`;
+};
+
+/**
+ * Formats a plain WhatsApp chat URL with an optional preset message.
+ */
+export const getWhatsAppDirectUrl = (message = "") => {
+  const rawNumber = SITE_CONFIG.whatsappNumber.replace(/[^0-9]/g, "");
+  return message
+    ? `https://wa.me/${rawNumber}?text=${encodeURIComponent(message)}`
+    : `https://wa.me/${rawNumber}`;
 };

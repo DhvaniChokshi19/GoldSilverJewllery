@@ -1,203 +1,446 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { Sparkles, Calculator, ArrowRightLeft, ShieldCheck, MessageCircle, ArrowRight, Crown, Gem } from "lucide-react";
+import {
+  Sparkles,
+  Calculator,
+  ArrowRightLeft,
+  MessageCircle,
+  ArrowRight,
+  MapPin,
+  Clock,
+  Award,
+  Star,
+  CheckCircle2,
+} from "lucide-react";
 import PriceCalculator from "../Components/PriceCalculator";
 import OldGoldCalculator from "../Components/OldGoldCalculator";
 import ProductCard from "../Components/ProductCard";
 import ProductModal from "../Components/ProductModal";
-import CategoryCarousel from "../Components/CategoryCarousel";
-import { SITE_CONFIG } from "../config/siteConfig";
-import { useTranslation } from "../context/LanguageContext";
+import { Badge, Button, Card, SectionHeader } from "../Components/ui";
+import { SITE_CONFIG, getWhatsAppDirectUrl, normalizeProduct } from "../config/siteConfig";
+import { useTranslation } from "../context/useTranslation";
 
+// High-res luxury jewellery assets
 import heroGoldNecklace from "../assets/hero_gold_necklace.png";
+import goldTempleBangles from "../assets/gold_temple_bangles.png";
+import diamondGoldRing from "../assets/diamond_gold_ring.png";
+import silverBracelet from "../assets/silver_bracelet.png";
+import silverPoojaKalash from "../assets/silver_pooja_kalash.png";
+import goldCoinBullion from "../assets/gold_coin_bullion.png";
+import showroomInterior from "../assets/showroom_interior.png";
+import showroomVipLounge from "../assets/showroom_vip_lounge.png";
 
 import axiosInstance from "../api/axios";
 
+const CURATED_CATEGORIES = [
+  {
+    title: "Bridal Necklaces & Sets",
+    desc: "22K Antique & Heritage Chokers",
+    image: heroGoldNecklace,
+    link: "/catalog?metal=gold",
+    badge: "Heirloom Bridal",
+  },
+  {
+    title: "Temple Bangles & Kadas",
+    desc: "Traditional Nakshi & Filigree Work",
+    image: goldTempleBangles,
+    link: "/catalog?metal=gold",
+    badge: "22K BIS 916",
+  },
+  {
+    title: "Diamond & Gold Rings",
+    desc: "Engagement & Daily Elegance",
+    image: diamondGoldRing,
+    link: "/catalog?metal=gold",
+    badge: "Fine Solitaire",
+  },
+  {
+    title: "Pure 999 Silver Puja Articles",
+    desc: "Divine Kalash, Idols & Utensils",
+    image: silverPoojaKalash,
+    link: "/catalog?metal=silver",
+    badge: "999 Fine Silver",
+  },
+  {
+    title: "Gold Bullion & Coins",
+    desc: "Certified 24K Pure Investment",
+    image: goldCoinBullion,
+    link: "/catalog?metal=gold",
+    badge: "24K 99.9% Pure",
+  },
+  {
+    title: "Silver Ornaments & Articles",
+    desc: "Payal, Kadas & 999 Pure Silver Articles",
+    image: silverBracelet,
+    link: "/catalog?metal=silver",
+    badge: "999 Silver",
+  },
+];
+
+const TESTIMONIALS = [
+  {
+    quote:
+      "Crafted our daughter's bridal necklace set with extraordinary detail. The live gold rate calculation and laser BIS 916 hallmark gave our family 100% peace of mind.",
+    author: "Meena & Kirit Patel",
+    location: "Verified Wedding Client • Padra",
+    rating: 5,
+  },
+  {
+    quote:
+      "Exchanged 45 grams of old heirloom gold. They tested it right before our eyes on their laser Karatmeter and gave us the highest market melt credit with zero hidden deductions.",
+    author: "Jignesh Shah",
+    location: "Old Gold Trade-In • Vadodara",
+    rating: 5,
+  },
+  {
+    quote:
+      "Ordered custom 999 fine silver puja articles and kalash for our housewarming. Pristine craftsmanship, genuine silver hallmark, and prompt WhatsApp updates.",
+    author: "Darshana Bhatt",
+    location: "Silver Collection Client • Anand",
+    rating: 5,
+  },
+];
+
 const HomePage = ({ liveRates }) => {
   const { t } = useTranslation();
+  const rates = liveRates || SITE_CONFIG.defaultRates;
   const [featuredProducts, setFeaturedProducts] = useState([]);
   const [selectedProductForModal, setSelectedProductForModal] = useState(null);
   const [activeTab, setActiveTab] = useState("priceCalc");
-  const [collections, setCollections] = useState([]);
+  const [productFilterTab, setProductFilterTab] = useState("all");
 
   // Fetch live products
   useEffect(() => {
+    let isMounted = true;
     const fetchDbProducts = async () => {
       try {
         const { data } = await axiosInstance.get("api/products");
-        if (data && data.success && Array.isArray(data.data) && data.data.length > 0) {
-          const formatted = data.data.map(p => ({
-            ...p,
-            metal: p.collectionId?.name || (p.name?.toLowerCase().includes("silver") ? "Silver" : "Gold"),
-            category: p.categoryId?.name || p.label || "Jewellery",
-            weight: typeof p.weight === "string" ? parseFloat(p.weight) || 10 : (p.weight || 10),
-            image: p.images?.[0] || p.image || heroGoldNecklace
-          }));
-          setFeaturedProducts(formatted);
+        if (isMounted && data?.success && Array.isArray(data.data) && data.data.length > 0) {
+          setFeaturedProducts(data.data.map((p) => normalizeProduct(p, heroGoldNecklace)));
         }
       } catch (err) {
         console.warn("Could not fetch products:", err.message);
       }
     };
     fetchDbProducts();
-  }, []);
-
-  // Fetch collections (Gold, Silver) for carousel
-  useEffect(() => {
-    const fetchCollections = async () => {
-      try {
-        const { data } = await axiosInstance.get("api/collections");
-        if (data && data.success && Array.isArray(data.data)) {
-          setCollections(data.data);
-        }
-      } catch (err) {
-        console.warn("Could not fetch collections:", err.message);
-      }
+    return () => {
+      isMounted = false;
     };
-    fetchCollections();
   }, []);
 
-  const goldCollection = collections.find(c => c.name?.toLowerCase() === "gold");
-  const silverCollection = collections.find(c => c.name?.toLowerCase() === "silver");
+  const gold24k = rates.gold24k || SITE_CONFIG.defaultRates.gold24k;
+  const gold22k = rates.gold22k || SITE_CONFIG.defaultRates.gold22k;
+  const gold20k = rates.gold20k || Math.round(gold24k * (20 / 24));
+  const silver999 = rates.silver999 || SITE_CONFIG.defaultRates.silver999;
+
+  const benchmarkCards = [
+    {
+      title: "24K (Pure Biscuit Gold)",
+      price10g: `₹${(gold24k * 10).toLocaleString("en-IN")}`,
+      subRate: `₹${gold24k.toLocaleString("en-IN")} / gram`,
+      badge: "Pure 999",
+      badgeClass: "text-emerald-700 bg-emerald-50 border border-emerald-200",
+      cardClass: "border-[#EAE2D6] hover:border-[#9E7B3B]",
+      titleClass: "text-stone-500 font-semibold",
+      priceClass: "text-stone-900",
+      footer: "Bullion Mint Bar",
+    },
+    {
+      title: "22K Gold (Daagina)",
+      price10g: `₹${(gold22k * 10).toLocaleString("en-IN")}`,
+      subRate: `₹${gold22k.toLocaleString("en-IN")} / gram`,
+      badge: "916 BIS",
+      badgeClass: "text-stone-700 bg-[#FAF5EC] border border-[#E8DBBE]",
+      cardClass: "border-[#C5A059]",
+      titleClass: "text-[#8C6827] font-bold",
+      priceClass: "text-[#8C6827]",
+      footer: "Bridal Standard",
+    },
+    {
+      title: "20K Gold",
+      price10g: `₹${(gold20k * 10).toLocaleString("en-IN")}`,
+      subRate: `₹${gold20k.toLocaleString("en-IN")} / gram`,
+      badge: "833 BIS",
+      badgeClass: "text-stone-700 bg-stone-100",
+      cardClass: "border-[#EAE2D6] hover:border-[#9E7B3B]",
+      titleClass: "text-stone-500 font-semibold",
+      priceClass: "text-stone-900",
+      footer: "Traditional Ornaments",
+    },
+    {
+      title: "999 Silver",
+      price10g: `₹${Math.round(silver999 * 10).toLocaleString("en-IN")}`,
+      subRate: `₹${silver999.toLocaleString("en-IN")}/g • ₹${(silver999 * 1000).toLocaleString("en-IN")}/kg`,
+      badge: "Pure 999",
+      badgeClass: "text-slate-700 bg-slate-100",
+      cardClass: "border-[#EAE2D6] hover:border-stone-400",
+      titleClass: "text-stone-500 font-semibold",
+      priceClass: "text-stone-900",
+      footer: "Puja & Bullion Articles",
+    },
+  ];
+
+  // Filtered products for tabbed showcase
+  const filteredShowcase = useMemo(() => {
+    if (productFilterTab === "all") return featuredProducts;
+    return featuredProducts.filter((p) => {
+      if (productFilterTab === "gold") return p.metal?.toLowerCase() === "gold";
+      if (productFilterTab === "silver") return p.metal?.toLowerCase() === "silver";
+      if (productFilterTab === "bridal") {
+        const name = p.name?.toLowerCase() || "";
+        return (
+          p.category?.toLowerCase().includes("necklace") ||
+          name.includes("bridal") ||
+          name.includes("choker")
+        );
+      }
+      return true;
+    });
+  }, [featuredProducts, productFilterTab]);
 
   return (
-    <div className="bg-neutral-950 text-white min-h-screen">
-
+    <div className="bg-ivory-canvas text-ink min-h-screen">
+      
       {/* ═══════════════════════════════════════════════════════════════════
-          1. HERO SECTION
+          1. EDITORIAL LUXURY HERO SECTION (Eglanto / Shopify Redesign)
       ═══════════════════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden py-20 sm:py-28 px-4 sm:px-6 lg:px-8">
-        {/* Background effects */}
-        <div className="absolute inset-0 bg-gradient-to-br from-neutral-950 via-neutral-900 to-neutral-950" />
-        <div className="absolute top-0 right-1/4 w-[500px] h-[500px] bg-amber-500/8 rounded-full blur-[150px] pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 w-[400px] h-[400px] bg-amber-700/5 rounded-full blur-[120px] pointer-events-none" />
+      <section className="relative overflow-hidden py-12 sm:py-20 px-4 sm:px-6 lg:px-8 border-b border-hairline bg-gradient-to-b from-ivory-100 via-surface to-ivory-100">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+          
+          {/* Left Column: Editorial Headline & Actions */}
+          <div className="lg:col-span-7 space-y-6 text-center lg:text-left animate-slide-up">
+            
+            <Badge tone="gold" size="lg" icon={<Sparkles className="w-3.5 h-3.5 text-gold-500" />}>
+              Fine Gold & Silver Jewellery • 100+ Years of Heritage
+            </Badge>
 
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-14 items-center relative z-10">
-
-          {/* Left Text CTA */}
-          <div className="lg:col-span-7 space-y-7 text-center lg:text-left animate-slide-up">
-            <div className="inline-flex items-center gap-2 bg-amber-500/10 text-amber-400 border border-amber-500/25 px-5 py-2 rounded-full text-[11px] font-bold uppercase tracking-[0.2em]">
-              <Sparkles className="w-4 h-4 text-amber-400" /> {t("heroBadge")}
-            </div>
-
-            <h1 className="text-5xl sm:text-7xl font-light tracking-tight text-amber-50 leading-[1.1]">
-              {t("heroTitle1")} <br />
-              <span className="gold-gradient-text font-semibold">
-                {t("heroTitle2")}
+            <h1 className="text-4xl sm:text-6xl font-heading font-light text-ink leading-[1.12] tracking-tight">
+              Crafted For Generations, <br />
+              <span className="font-heading font-bold text-ink-gold">
+                Celebrated For Eternity.
               </span>
             </h1>
 
-            <p className="text-sm sm:text-base text-neutral-400 max-w-xl mx-auto lg:mx-0 leading-relaxed">
-              {t("heroDesc")}
+            <p className="text-sm sm:text-base text-ink-secondary max-w-xl mx-auto lg:mx-0 leading-relaxed font-normal">
+              Step into over a century of goldsmithing excellence. Explore authentic 
+              <strong className="text-ink font-semibold"> BIS 916 Gold & 999 Fine Silver</strong> hallmarked jewellery with 100% transparent live bullion rates, itemized making charges, and zero hidden wastage.
             </p>
 
-            <div className="flex flex-wrap gap-4 justify-center lg:justify-start pt-2">
+            {/* CTAs */}
+            <div className="flex flex-wrap gap-3.5 justify-center lg:justify-start pt-2">
               <Link
                 to="/catalog"
-                className="bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-neutral-950 font-bold px-8 py-4 rounded-xl shadow-xl shadow-amber-500/20 hover:shadow-amber-500/40 hover:scale-105 transition-all duration-300 flex items-center gap-2 text-sm"
+                className="bg-gold-500 hover:bg-gold-600 text-white font-semibold px-7 py-3.5 rounded-xl shadow-subtle hover:shadow-gold-glow transition-all flex items-center gap-2 text-sm"
               >
-                <span>{t("viewCollection")}</span>
+                <span>Explore 22K Collection</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <a
                 href="#live-calculator"
-                className="bg-neutral-900 border border-amber-500/30 text-amber-200 hover:text-white hover:border-amber-400 font-semibold px-7 py-4 rounded-xl transition-all duration-300 flex items-center gap-2 text-sm"
+                className="bg-surface border border-hairline hover:border-hairline-gold text-ink hover:text-ink-gold font-semibold px-6 py-3.5 rounded-xl shadow-subtle transition-all flex items-center gap-2 text-sm"
               >
-                <Calculator className="w-4 h-4 text-amber-400" />
-                <span>{t("liveCalculator")}</span>
+                <Calculator className="w-4 h-4 text-gold-500" />
+                <span>Live Cost Calculator</span>
               </a>
             </div>
 
-            {/* Quick Stats */}
-            <div className="grid grid-cols-3 gap-6 pt-8 border-t border-neutral-800/60 text-center lg:text-left">
+            {/* Micro Trust Indicators */}
+            <div className="grid grid-cols-3 gap-4 pt-6 border-t border-hairline text-center lg:text-left">
               <div>
-                <div className="text-2xl font-semibold gold-gradient-text">{t("stat1Value")}</div>
-                <div className="text-[11px] text-neutral-500 mt-0.5">{t("stat1Label")}</div>
+                <div className="text-xl sm:text-2xl font-heading font-bold text-ink">100% BIS</div>
+                <div className="text-[11px] text-ink-muted mt-0.5">Laser HUID Hallmarked</div>
               </div>
               <div>
-                <div className="text-2xl font-semibold gold-gradient-text">{t("stat2Value")}</div>
-                <div className="text-[11px] text-neutral-500 mt-0.5">{t("stat2Label")}</div>
+                <div className="text-xl sm:text-2xl font-heading font-bold text-ink">Live API</div>
+                <div className="text-[11px] text-ink-muted mt-0.5">Transparent Rates</div>
               </div>
               <div>
-                <div className="text-2xl font-semibold gold-gradient-text">{t("stat3Value")}</div>
-                <div className="text-[11px] text-neutral-500 mt-0.5">{t("stat3Label")}</div>
+                <div className="text-xl sm:text-2xl font-heading font-bold text-ink">100+ Years</div>
+                <div className="text-[11px] text-ink-muted mt-0.5">Heritage in Padra</div>
               </div>
             </div>
+
           </div>
 
-          {/* Right Hero Image */}
+          {/* Right Column: High Fashion Layered Hero Card */}
           <div className="lg:col-span-5 relative animate-fade-in">
-            <div className="relative rounded-3xl overflow-hidden border border-amber-500/20 shadow-2xl shadow-amber-900/20 group">
-              <img
-                src={heroGoldNecklace}
-                alt="Gold Jewellery Showcase"
-                className="w-full h-[460px] object-cover group-hover:scale-105 transition-transform duration-700"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/30 to-transparent flex flex-col justify-end p-7">
-                <span className="bg-amber-500/90 text-neutral-950 text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full w-fit mb-2">
-                  Featured Masterpiece
-                </span>
-                <h3 className="text-xl font-semibold text-amber-50">
-                  Royal Heritage Bridal Collection
-                </h3>
-                <p className="text-xs text-neutral-300 mt-1 leading-relaxed">
-                  Crafted in 22K 916 Hallmarked Gold with custom ruby embellishments.
-                </p>
+            <Card variant="elevated" className="p-3 group">
+              <div className="relative aspect-4/5 w-full rounded-2xl overflow-hidden bg-ivory-100">
+                <img
+                  src={heroGoldNecklace}
+                  alt="Royal Heritage Bridal Necklace"
+                  className="w-full h-full object-cover group-hover:scale-104 transition-transform duration-700"
+                />
+                <Badge tone="gold" size="md" className="absolute top-4 left-4 bg-surface/95 backdrop-blur-xs shadow-2xs normal-case tracking-normal">
+                  22K BIS 916 Certified
+                </Badge>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      {/* ═══════════════════════════════════════════════════════════════════
-          2. TRUST BAR
-      ═══════════════════════════════════════════════════════════════════ */}
-      <section className="border-y border-neutral-800/60 bg-neutral-900/40">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-            {[
-              { icon: ShieldCheck, title: t("trustHallmark"), desc: t("trustHallmarkDesc"), color: "text-amber-400" },
-              { icon: Calculator, title: t("trustBilling"), desc: t("trustBillingDesc"), color: "text-amber-400" },
-              { icon: ArrowRightLeft, title: t("trustOldGold"), desc: t("trustOldGoldDesc"), color: "text-amber-400" },
-              { icon: MessageCircle, title: t("trustWhatsApp"), desc: t("trustWhatsAppDesc"), color: "text-emerald-400" },
-            ].map((item, i) => (
-              <div key={i} className="flex items-start gap-3 p-3 rounded-xl hover:bg-neutral-800/40 transition-colors">
-                <item.icon className={`w-6 h-6 ${item.color} shrink-0 mt-0.5`} />
-                <div>
-                  <h4 className="font-semibold text-amber-100 text-xs">{item.title}</h4>
-                  <p className="text-[11px] text-neutral-500 mt-0.5 leading-relaxed">{item.desc}</p>
+              {/* Floating Bottom Card Over Image (Eglanto Aesthetic) */}
+              <div className="p-4 space-y-1">
+                <div className="flex justify-between items-baseline gap-2">
+                  <h3 className="font-heading font-bold text-lg text-ink">
+                    Royal Heritage Kundan Choker
+                  </h3>
+                  <Badge tone="hallmark" size="sm" className="normal-case tracking-normal">
+                    BIS Hallmarked
+                  </Badge>
+                </div>
+                <p className="text-xs text-ink-muted">
+                  45.5g Gross Weight • Studded with hand-cut rubies and natural pearls
+                </p>
+                <div className="pt-2 flex justify-between items-center text-xs tabular-nums-luxury">
+                  <span className="text-ink-gold font-semibold">Today's Rate: ₹{gold22k}/g</span>
+                  <Link
+                    to="/catalog"
+                    className="text-ink hover:text-ink-gold font-bold flex items-center gap-1"
+                  >
+                    <span>View Details</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
                 </div>
               </div>
-            ))}
+            </Card>
           </div>
+
         </div>
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          3. FEATURED PRODUCTS
+          2. LIVE BULLION BENCHMARK BOARD (Real-Time Price Snapshot)
       ═══════════════════════════════════════════════════════════════════ */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="flex flex-wrap justify-between items-end gap-4 mb-10">
+      <section className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div className="flex flex-wrap justify-between items-end gap-3 mb-6">
           <div>
-            <div className="inline-flex items-center gap-2 text-amber-400 text-[11px] font-bold uppercase tracking-[0.2em] mb-2">
-              <Sparkles className="w-4 h-4" /> {t("featuredBadge")}
+            <div className="text-[11px] font-bold text-ink-gold uppercase tracking-wider mb-1">
+              Live Bullion Exchange Snapshot
             </div>
-            <h2 className="text-3xl sm:text-4xl font-light text-amber-50 tracking-tight">
-              {t("featuredTitle")}
+            <h2 className="text-2xl sm:text-3xl font-heading font-bold text-ink">
+              Today's Metal Market Benchmark
             </h2>
           </div>
-          <Link
-            to="/catalog"
-            className="text-xs font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1.5 bg-amber-500/10 px-4 py-2.5 rounded-xl border border-amber-500/25 hover:border-amber-400/50 transition-all"
+          <a
+            href="#live-calculator"
+            className="text-xs font-semibold text-ink-gold hover:underline flex items-center gap-1"
           >
-            <span>{t("viewAllItems")}</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
+            <span>Open Transparent Invoice Calculator</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </a>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
-          {featuredProducts.length > 0 ? (
-            featuredProducts.map((item) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums-luxury">
+          {benchmarkCards.map((card) => (
+            <div
+              key={card.title}
+              className={`bg-surface p-5 rounded-luxury border shadow-subtle transition-colors ${card.cardClass}`}
+            >
+              <div className="flex justify-between items-start gap-2">
+                <div>
+                  <span className={`text-xs uppercase tracking-wide ${card.titleClass}`}>
+                    {card.title}
+                  </span>
+                  <div className={`text-xl sm:text-2xl font-heading font-bold mt-1 ${card.priceClass}`}>
+                    {card.price10g}
+                  </div>
+                  <div className="text-xs text-ink-muted mt-0.5">{card.subRate}</div>
+                </div>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 ${card.badgeClass}`}>
+                  {card.badge}
+                </span>
+              </div>
+              <div className="mt-4 pt-3 border-t border-hairline flex justify-between items-center text-xs text-ink-muted">
+                <span>{card.footer}</span>
+                <a href="#live-calculator" className="text-ink-gold font-semibold hover:underline">
+                  Calculate →
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          3. SHOP BY CURATED CATEGORY (Shopify Luxury Agency Grid)
+      ═══════════════════════════════════════════════════════════════════ */}
+      <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <SectionHeader
+          eyebrow="Curated Collections"
+          title="Explore Handcrafted Masterpieces"
+          description="Select a collection to browse authenticated BIS hallmarked items with dynamic live bullion rate pricing."
+          className="mb-10"
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {CURATED_CATEGORIES.map((cat, idx) => (
+            <Link
+              key={idx}
+              to={cat.link}
+              className="group bg-surface rounded-luxury border border-hairline hover:border-hairline-gold overflow-hidden shadow-subtle hover:shadow-luxury-card transition-all duration-300 flex flex-col justify-between"
+            >
+              <div className="relative aspect-4/3 w-full overflow-hidden bg-ivory-100">
+                <img
+                  src={cat.image}
+                  alt={cat.title}
+                  className="w-full h-full object-cover group-hover:scale-106 transition-transform duration-600"
+                />
+                <Badge
+                  tone={cat.link.includes("silver") ? "silver" : "gold"}
+                  size="sm"
+                  className="absolute top-3 left-3 bg-surface/95 backdrop-blur-xs shadow-2xs rounded-md"
+                >
+                  {cat.badge}
+                </Badge>
+              </div>
+              <div className="p-4 flex items-center justify-between">
+                <div>
+                  <h3 className="font-heading font-bold text-base text-ink group-hover:text-ink-gold transition-colors">
+                    {cat.title}
+                  </h3>
+                  <p className="text-xs text-ink-muted mt-0.5">{cat.desc}</p>
+                </div>
+                <div className="w-8 h-8 rounded-full bg-gold-50 border border-gold-200 group-hover:bg-gold-500 group-hover:text-white flex items-center justify-center text-gold-500 transition-colors">
+                  <ArrowRight className="w-4 h-4" />
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          4. TRENDING MASTERPIECES WITH TABBED FILTER (CRO Product Grid)
+      ═══════════════════════════════════════════════════════════════════ */}
+      <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <SectionHeader
+          eyebrow="Curated Catalog"
+          eyebrowIcon={<Sparkles className="w-3.5 h-3.5 text-gold-500" />}
+          title="Featured Jewellery Masterpieces"
+          align="left"
+          className="mb-8"
+          action={
+            <div className="flex flex-wrap items-center gap-1.5 bg-surface p-1 rounded-xl border border-hairline">
+              {[
+                { id: "all", label: "All Items" },
+                { id: "gold", label: "22K Gold" },
+                { id: "silver", label: "Pure Silver" },
+                { id: "bridal", label: "Bridal Sets" },
+              ].map((tab) => (
+                <Button
+                  key={tab.id}
+                  variant={productFilterTab === tab.id ? "primary" : "ghost"}
+                  size="sm"
+                  onClick={() => setProductFilterTab(tab.id)}
+                >
+                  {tab.label}
+                </Button>
+              ))}
+            </div>
+          }
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          {filteredShowcase.length > 0 ? (
+            filteredShowcase.slice(0, 8).map((item) => (
               <ProductCard
                 key={item._id}
                 product={item}
@@ -206,120 +449,134 @@ const HomePage = ({ liveRates }) => {
               />
             ))
           ) : (
-            <div className="col-span-4 text-center py-16 rounded-2xl border border-neutral-800/40 bg-neutral-900/30">
-              <p className="text-4xl mb-3">💎</p>
-              <p className="text-sm font-semibold text-amber-300">{t("noFeaturedProducts")}</p>
-              <p className="text-xs mt-1 text-neutral-500">{t("noFeaturedDesc")}</p>
-            </div>
+            <Card className="col-span-full text-center py-16">
+              <Award className="w-10 h-10 text-gold-500 mx-auto mb-2 opacity-60" />
+              <p className="text-sm font-semibold text-ink">No products available in this selection.</p>
+              <p className="text-xs mt-1 text-ink-muted">Products added from the inventory will appear here.</p>
+            </Card>
           )}
         </div>
-      </section>
 
-      {/* ═══════════════════════════════════════════════════════════════════
-          4. GOLD CATEGORIES CAROUSEL
-      ═══════════════════════════════════════════════════════════════════ */}
-      <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="mb-8">
-          <div className="inline-flex items-center gap-2 text-amber-400 text-[11px] font-bold uppercase tracking-[0.2em] mb-2">
-            <Crown className="w-4 h-4" /> {t("goldCategoriesBadge")}
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-light text-amber-50 tracking-tight">
-            {t("goldCategoriesTitle")}
-          </h2>
-        </div>
-        <CategoryCarousel
-          collectionName="Gold"
-          collectionId={goldCollection?._id}
-          accentColor="amber"
-        />
-      </section>
-
-      {/* ═══════════════════════════════════════════════════════════════════
-          5. SILVER CATEGORIES CAROUSEL
-      ═══════════════════════════════════════════════════════════════════ */}
-      <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="mb-8">
-          <div className="inline-flex items-center gap-2 text-slate-300 text-[11px] font-bold uppercase tracking-[0.2em] mb-2">
-            <Gem className="w-4 h-4" /> {t("silverCategoriesBadge")}
-          </div>
-          <h2 className="text-3xl sm:text-4xl font-light text-slate-100 tracking-tight">
-            {t("silverCategoriesTitle")}
-          </h2>
-        </div>
-        <CategoryCarousel
-          collectionName="Silver"
-          collectionId={silverCollection?._id}
-          accentColor="slate"
-        />
-      </section>
-
-      {/* ═══════════════════════════════════════════════════════════════════
-          6. BESPOKE CUSTOM ORDER BANNER
-      ═══════════════════════════════════════════════════════════════════ */}
-      <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="bg-gradient-to-r from-amber-950/80 via-neutral-900 to-amber-950/80 border border-amber-500/25 rounded-3xl p-8 sm:p-12 shadow-2xl flex flex-col md:flex-row justify-between items-center gap-8 relative overflow-hidden">
-          {/* Decorative glow */}
-          <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 rounded-full blur-[100px] pointer-events-none" />
-
-          <div className="space-y-4 max-w-xl text-center md:text-left relative z-10">
-            <span className="bg-amber-500/15 text-amber-300 text-[11px] font-bold uppercase tracking-wider px-4 py-1.5 rounded-full border border-amber-500/30">
-              {t("bespokeBadge")}
-            </span>
-            <h3 className="text-3xl font-light text-amber-50 tracking-tight">
-              {t("bespokeTitle")}
-            </h3>
-            <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
-              {t("bespokeDesc")}
-            </p>
-          </div>
-
+        <div className="text-center mt-10">
           <Link
-            to="/customorder"
-            className="bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-neutral-950 font-bold text-sm px-8 py-4 rounded-2xl shadow-xl shadow-amber-500/20 transition-all hover:scale-105 whitespace-nowrap flex items-center gap-2 relative z-10"
+            to="/catalog"
+            className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-surface border border-hairline hover:border-hairline-gold text-ink hover:text-ink-gold text-xs font-bold shadow-subtle transition-colors"
           >
-            <span>{t("bespokeBtn")}</span>
-            <ArrowRight className="w-5 h-5" />
+            <span>View Full Jewellery Collection ({featuredProducts.length} items)</span>
+            <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════
-          7. CALCULATOR SECTION
+          5. EDITORIAL BRAND STORY SPLIT ("The Art of Goldsmithing")
       ═══════════════════════════════════════════════════════════════════ */}
-      <section id="live-calculator" className="py-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-        <div className="text-center space-y-3 mb-10">
-          <div className="inline-flex items-center gap-2 text-amber-400 text-[11px] font-bold uppercase tracking-[0.2em]">
-            <Calculator className="w-4 h-4" /> {t("calcBadge")}
+      <section className="py-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <Card variant="elevated" className="p-6 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          
+          {/* Left Imagery: Showroom VIP Suite */}
+          <div className="lg:col-span-6 relative rounded-2xl overflow-hidden border border-hairline shadow-subtle">
+            <img
+              src={showroomVipLounge}
+              alt="GSJ VIP Consultation Suite"
+              className="w-full h-80 sm:h-96 object-cover"
+            />
+            <div className="absolute bottom-4 left-4 bg-surface/95 backdrop-blur-xs text-ink border border-hairline p-3 rounded-xl shadow-subtle max-w-xs">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-ink-gold">
+                VIP Bridal Lounge
+              </div>
+              <p className="text-xs text-ink-secondary mt-0.5">
+                Private viewing for wedding sets & bespoke custom heirlooms.
+              </p>
+            </div>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-light text-amber-50 tracking-tight">
-            {t("calcTitle")}
-          </h2>
-          <p className="text-xs text-neutral-500 max-w-lg mx-auto">
-            {t("calcDesc")}
-          </p>
+
+          {/* Right Text Story */}
+          <div className="lg:col-span-6 space-y-4">
+            <Badge tone="gold" size="md">
+              Over a Century of Trust in Padra
+            </Badge>
+
+            <h2 className="text-3xl sm:text-4xl font-heading font-bold text-ink leading-tight">
+              Where Master Goldsmith Artistry Meets Certified Purity.
+            </h2>
+
+            <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed font-normal">
+              With a proud 100-year legacy in the historic Chokshi Bajar of Padra, <strong className="text-ink font-semibold">{SITE_CONFIG.storeName}</strong> has been the trusted jeweller for generations of families seeking authentic gold and silver craftsmanship. 
+            </p>
+            <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed font-normal">
+              We stand apart through our uncompromising commitment to transparent pricing: our customers always see the exact pure metal weight, live bullion market benchmark, and transparent making charges.
+            </p>
+
+            <div className="space-y-2.5 pt-2 text-xs font-medium text-ink">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>100% BIS 916 & 999 Hallmarked with unique laser HUID certification</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Complimentary non-destructive Karatmeter XRF laser purity testing in-store</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>Full melt-value old gold exchange credit and lifetime buyback guarantee</span>
+              </div>
+            </div>
+
+            <div className="pt-4 flex flex-wrap gap-3">
+              <Link
+                to="/our-shop"
+                className="bg-gold-500 hover:bg-gold-600 text-white font-semibold text-xs px-6 py-3 rounded-xl shadow-subtle transition-colors flex items-center gap-1.5"
+              >
+                <span>Visit Showroom & Tour</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <a
+                href={getWhatsAppDirectUrl()}
+                target="_blank"
+                rel="noreferrer"
+                className="bg-ivory-100 hover:bg-ivory-200 text-ink font-semibold text-xs px-5 py-3 rounded-xl border border-hairline transition-colors flex items-center gap-1.5"
+              >
+                <MessageCircle className="w-4 h-4 text-emerald-600" />
+                <span>Chat with Goldsmith</span>
+              </a>
+            </div>
+
+          </div>
+
+        </Card>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          6. INTERACTIVE LIVE PRICE & OLD GOLD CALCULATORS
+      ═══════════════════════════════════════════════════════════════════ */}
+      <section id="live-calculator" className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <div className="mb-8 space-y-4">
+          <SectionHeader
+            eyebrow={t("calcBadge")}
+            eyebrowIcon={<Calculator className="w-3.5 h-3.5 text-gold-500" />}
+            title={t("calcTitle")}
+            description={t("calcDesc")}
+          />
 
           {/* Tab Switcher */}
-          <div className="flex justify-center gap-3 pt-4">
-            <button
+          <div className="flex justify-center gap-3">
+            <Button
+              variant={activeTab === "priceCalc" ? "primary" : "outline"}
+              size="md"
               onClick={() => setActiveTab("priceCalc")}
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-2 ${
-                activeTab === "priceCalc"
-                  ? "bg-amber-500 text-neutral-950 border-amber-400 shadow-lg shadow-amber-500/20"
-                  : "bg-neutral-900 text-neutral-400 border-neutral-800 hover:border-amber-500/30"
-              }`}
+              leftIcon={<Calculator className="w-4 h-4" />}
             >
-              <Calculator className="w-4 h-4" /> {t("calcTab1")}
-            </button>
-            <button
+              {t("calcTab1")}
+            </Button>
+            <Button
+              variant={activeTab === "oldGoldCalc" ? "primary" : "outline"}
+              size="md"
               onClick={() => setActiveTab("oldGoldCalc")}
-              className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all border flex items-center gap-2 ${
-                activeTab === "oldGoldCalc"
-                  ? "bg-amber-500 text-neutral-950 border-amber-400 shadow-lg shadow-amber-500/20"
-                  : "bg-neutral-900 text-neutral-400 border-neutral-800 hover:border-amber-500/30"
-              }`}
+              leftIcon={<ArrowRightLeft className="w-4 h-4" />}
             >
-              <ArrowRightLeft className="w-4 h-4" /> {t("calcTab2")}
-            </button>
+              {t("calcTab2")}
+            </Button>
           </div>
         </div>
 
@@ -328,6 +585,125 @@ const HomePage = ({ liveRates }) => {
         ) : (
           <OldGoldCalculator initialRates={liveRates} />
         )}
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          7. CLIENT TESTIMONIALS & SOCIAL PROOF (Eglanto CRO Element)
+      ═══════════════════════════════════════════════════════════════════ */}
+      <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <SectionHeader
+          eyebrow="Client Stories"
+          title="Trusted by Families for Over 100 Years"
+          description="Real feedback from Gujarati families who trust GSJ for weddings, festivals, and gold trade-ins."
+          className="mb-10"
+        />
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {TESTIMONIALS.map((tItem, i) => (
+            <Card key={i} className="p-6 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center gap-1 text-gold-400 mb-3">
+                  {[...Array(tItem.rating)].map((_, starI) => (
+                    <Star key={starI} className="w-4 h-4 fill-gold-400" />
+                  ))}
+                </div>
+                <p className="text-xs text-ink-secondary leading-relaxed italic">
+                  "{tItem.quote}"
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-hairline mt-4">
+                <div className="font-heading font-bold text-sm text-ink">{tItem.author}</div>
+                <div className="text-[11px] text-ink-muted">{tItem.location}</div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          8. BESPOKE CUSTOM ORDERS BANNER
+      ═══════════════════════════════════════════════════════════════════ */}
+      <section className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <Card variant="obsidian" className="p-8 sm:p-12 flex flex-col md:flex-row justify-between items-center gap-8 relative">
+          <div className="space-y-3 max-w-xl text-center md:text-left relative z-10">
+            <Badge tone="dark" size="md">
+              {t("bespokeBadge")}
+            </Badge>
+            <h3 className="text-3xl font-heading font-bold text-white tracking-tight">
+              {t("bespokeTitle")}
+            </h3>
+            <p className="text-xs sm:text-sm text-[#C4B7AA] leading-relaxed">
+              Have an inspiration photo or wedding sketch? Upload your design or target weight, and our master goldsmiths in Padra will quote directly via WhatsApp.
+            </p>
+          </div>
+
+          <Link
+            to="/customorder"
+            className="bg-gold-500 hover:bg-gold-600 text-white font-semibold text-sm px-8 py-4 rounded-xl shadow-md transition-all whitespace-nowrap flex items-center gap-2 relative z-10 shrink-0"
+          >
+            <span>{t("bespokeBtn")}</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </Card>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════════════
+          9. SHOWROOM LOCATION & INVITATION
+      ═══════════════════════════════════════════════════════════════════ */}
+      <section className="py-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+        <Card variant="elevated" className="p-6 sm:p-10 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+          
+          <div className="space-y-4">
+            <Badge tone="gold" size="md">
+              Flagship Showroom
+            </Badge>
+            <h3 className="text-3xl font-heading font-bold text-ink tracking-tight">
+              Visit Us at Chokshi Bajar, Padra
+            </h3>
+            <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed font-normal">
+              Experience authentic hallmark gold and fine silver ornaments firsthand. Enjoy complimentary Karatmeter XRF laser purity testing, custom wedding consultations, and trusted old gold trade-ins.
+            </p>
+
+            <div className="space-y-2 text-xs text-ink-secondary pt-2">
+              <div className="flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-gold-500 shrink-0" />
+                <span>{SITE_CONFIG.storeName}, {SITE_CONFIG.address}, {SITE_CONFIG.cityState}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-gold-500 shrink-0" />
+                <span>Open Mon–Sun 10:00 AM – 7:30 PM (Tuesday Holiday)</span>
+              </div>
+            </div>
+
+            <div className="pt-2 flex flex-wrap gap-3">
+              <Link
+                to="/our-shop"
+                className="bg-gold-500 hover:bg-gold-600 text-white font-semibold px-6 py-3 rounded-xl text-xs transition-colors flex items-center gap-1.5"
+              >
+                <span>View Showroom Details & Tour</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <a
+                href={SITE_CONFIG.googleMapsUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="bg-ivory-100 hover:bg-ivory-200 text-ink font-semibold px-5 py-3 rounded-xl text-xs border border-hairline transition-colors"
+              >
+                Get Google Maps Directions
+              </a>
+            </div>
+          </div>
+
+          <div className="rounded-2xl overflow-hidden border border-hairline shadow-subtle">
+            <img
+              src={showroomInterior}
+              alt="GSJ Showroom Interior"
+              className="w-full h-72 sm:h-80 object-cover"
+            />
+          </div>
+
+        </Card>
       </section>
 
       {/* Quick View Modal */}

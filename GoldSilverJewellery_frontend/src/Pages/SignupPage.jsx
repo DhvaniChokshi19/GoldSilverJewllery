@@ -1,9 +1,12 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import React, { useState } from "react";
+import { useNavigate, Link } from "react-router-dom";
 import axiosInstance from "../api/axios";
-import rightimg from "../assets/bg1.jpg";
 import { GoogleLogin } from "@react-oauth/google";
+import { Sparkles, User, Phone, UserPlus } from "lucide-react";
+import rightimg from "../assets/bg1.jpg";
+import { saveAuthSession } from "../utils/auth";
+import { Badge, Button, Card, Input } from "../Components/ui";
+
 const SignupPage = () => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
@@ -14,6 +17,7 @@ const SignupPage = () => {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -43,19 +47,18 @@ const SignupPage = () => {
       return;
     }
 
-    // Validate password
     if (formData.password.length < 6) {
       setError("Password must be at least 6 characters long");
       setLoading(false);
       return;
     }
 
-    // Check if passwords match
     if (formData.password !== formData.confirmPassword) {
       setError("Passwords do not match");
       setLoading(false);
       return;
     }
+
     try {
       const response = await axiosInstance.post("/api/register", {
         username: formData.username,
@@ -63,15 +66,12 @@ const SignupPage = () => {
         password: formData.password,
       });
       if (response.data.success) {
-        localStorage.setItem("token", response.data.token);
-        localStorage.setItem("user", JSON.stringify(response.data.user));
-        alert("Registration successfull!");
-        localStorage.setItem("isLoggedIn", "true");
+        saveAuthSession(response.data);
         navigate("/");
       }
     } catch (err) {
       setError(
-        err.response?.data?.message || "Registration failed Please Try Again",
+        err.response?.data?.message || "Registration failed. Please try again."
       );
     } finally {
       setLoading(false);
@@ -84,137 +84,142 @@ const SignupPage = () => {
         credential: credentialResponse.credential,
       });
       if (response.data.success) {
-        localStorage.setItem("token", response.data.token);
-        localStorage.setItem("user", JSON.stringify(response.data.user));
-        localStorage.setItem("isLoggedIn", "true");
-        alert("Registration Successful");
+        saveAuthSession(response.data);
         navigate("/");
       }
     } catch (err) {
       setError(
-        err.message?.data?.message || "Google signup failed. Please try again",
+        err.response?.data?.message || "Google sign-up failed. Please try again."
       );
     }
   };
+
   return (
-    <div className="min-h-[75vh] flex justify-content-center align-items-center t-0">
-      <div className="w-full max-w-[950px] flex items-center m-auto gap-2 border-1 border-amber-500 shadow-xl p-5">
-        <div className="rightside w-1/2 ">
-          <img className="rounded-xs" src={rightimg} alt="" />
+    <div className="min-h-[75vh] flex items-center justify-center py-12 px-4 bg-ivory-canvas">
+      <Card variant="elevated" className="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2">
+        
+        {/* Left Side Imagery */}
+        <div className="hidden md:block relative bg-espresso-950">
+          <img className="w-full h-full object-cover" src={rightimg} alt="Jewellery Craft" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent p-8 flex flex-col justify-end text-white">
+            <span className="text-xs uppercase tracking-wider text-gold-300 font-bold">
+              Heritage Jewellers
+            </span>
+            <h3 className="text-2xl font-heading font-bold text-white mt-1">
+              Chokshi Bapulal Amthabhai & Sons
+            </h3>
+            <p className="text-xs text-silver-300 mt-1">
+              BIS 916 & 999 Hallmarked jewellery with live daily bullion pricing.
+            </p>
+          </div>
         </div>
-        <div className="leftside bg-white w-1/2 p-8 rounded-2xl shadow-amber-100 animate-[slideUp_0.5s_ease-out_forwards] align-items-center">
-          <form onSubmit={handleSubmit} className="mb-5 flex flex-wrap gap-3">
-            <div className="flex flex-col gap-0">
-              <label
-                htmlFor="username"
-                className="text-md text-amber-950 font-light"
-              >
-                Username
-              </label>
-              <input
-                className="w-44 border-b-2 border-gray-400 duration-300 focus:outline-0"
-                type="text"
-                id="username"
-                name="username"
-                value={formData.username}
-                onChange={handleChange}
-                required
-              ></input>
-            </div>
-            <div className="form-group flex flex-col gap-0 ">
-              <label
-                htmlFor="username"
-                className="text-md text-amber-950 font-light"
-              >
-                Mobile Number
-              </label>
-              <input
-                className="w-44 border-b-2 border-gray-400 duration-300 focus:outline-0"
-                type="text"
-                id="mobile"
-                name="mobile"
-                value={formData.mobile}
-                onChange={handleChange}
-                maxLength="10"
-                required
-              ></input>
-            </div>
-            <div className="form-group flex flex-col gap-0 ">
-              <label
-                htmlFor="username"
-                className="text-md text-amber-950 font-light"
-              >
-                Create Password
-              </label>
-              <input
-                className="w-96  border-b-2 border-gray-400 duration-300 focus:outline-0"
-                type="password"
-                id="password"
-                name="password"
-                value={formData.password}
-                onChange={handleChange}
-                required
-              ></input>
-            </div>
-            <div className="form-group flex flex-col gap-0">
-              <label
-                htmlFor="username"
-                className="text-md text-amber-950 font-light"
-              >
-                Confirm Password
-              </label>
-              <input
-                className="w-96 border-b-2 font-extralight border-gray-400 focus:outline-0 duration-300"
-                type="password"
-                id="confirmpassword"
-                name="confirmPassword"
-                placeholder="min 6 characters"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                required
-              ></input>
-            </div>
+
+        {/* Right Side Form */}
+        <div className="p-8 sm:p-10 flex flex-col justify-between">
+          <div>
+            <Badge tone="gold" size="md" icon={<Sparkles className="w-3.5 h-3.5 text-gold-500" />} className="mb-2">
+              Create Account
+            </Badge>
+            <h2 className="text-3xl font-heading font-bold text-ink">
+              Join GSJ Jewellers
+            </h2>
+            <p className="text-xs text-ink-muted mt-1 mb-5">
+              Create an account for personalized quotes, wishlist, and rate alerts.
+            </p>
+
             {error && (
-              <div className="w-full p-3 bg-red-100 border border-red-400 text-red-700 rounded-md text-sm">
+              <div role="alert" className="mb-4 p-3 bg-garnet-50 border border-garnet-200 text-garnet-700 rounded-xl text-xs">
                 {error}
               </div>
             )}
-            <button
-              type="submit"
-              className="p-2 btn-primary bg-yellow-600 text-amber-100 font-bold text-lg 
-            mt-10 w-44 border-2 rounded-lg align-items-center 
-            transition-all 
-               disabled:opacity-50 
-               hover:enabled:-translate-y-0.5 
-               hover:enabled:shadow-[0_6px_20px_rgba(245,175,25,0.4)]"
-              disabled={loading}
-            >
-              {loading ? "Creating Account" : "Sign Up"}
-            </button>
-          </form>
-          <div className="flex items-center gap-3 my-3 w-full">
-            <hr className="flex-1 border-gray-300" />
-            <span className="text-sm text-gray-400 font-light">
-              or sign up with
-            </span>
-            <hr className="flex-1 border-gray-300" />
-          </div>
-          <div className="flex justify-center mt-2">
-            <GoogleLogin
-              onSuccess={handleGoogleSuccess}
-              onError={() => setError("Google sign-up failed")}
-              text="signup_with"
-              shape="rectangular"
-              theme="outline"
-            />
+
+            <form onSubmit={handleSubmit} className="space-y-3.5">
+              <Input
+                label="Full Name"
+                type="text"
+                name="username"
+                placeholder="e.g. Ramesh Patel"
+                value={formData.username}
+                onChange={handleChange}
+                autoComplete="name"
+                leftIcon={<User className="w-4 h-4" />}
+                required
+              />
+
+              <Input
+                label="Mobile Number"
+                type="tel"
+                name="mobile"
+                placeholder="10-digit mobile number"
+                value={formData.mobile}
+                onChange={handleChange}
+                maxLength="10"
+                autoComplete="tel"
+                leftIcon={<Phone className="w-4 h-4" />}
+                required
+              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label="Password"
+                  type="password"
+                  name="password"
+                  placeholder="Min 6 chars"
+                  value={formData.password}
+                  onChange={handleChange}
+                  autoComplete="new-password"
+                  required
+                />
+                <Input
+                  label="Confirm Password"
+                  type="password"
+                  name="confirmPassword"
+                  placeholder="Re-enter password"
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  autoComplete="new-password"
+                  required
+                />
+              </div>
+
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                loading={loading}
+                leftIcon={<UserPlus className="w-4 h-4" />}
+                className="w-full mt-2"
+              >
+                {loading ? "Creating Account..." : "Create Account"}
+              </Button>
+            </form>
+
+            <div className="flex items-center gap-3 my-4">
+              <hr className="flex-1 border-hairline" />
+              <span className="text-[11px] text-espresso-400 font-medium">or register with</span>
+              <hr className="flex-1 border-hairline" />
+            </div>
+
+            <div className="flex justify-center mb-4">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => setError("Google sign-up failed")}
+                text="signup_with"
+                shape="rectangular"
+                theme="outline"
+              />
+            </div>
           </div>
 
-          <p className="t-0 switch-auth text-sm font-extralight">
+          <p className="text-center text-xs text-ink-muted pt-2">
             Already have an account?{" "}
-            <span onClick={() => navigate("/login")}>Login here</span>
+            <Link to="/login" className="text-ink-gold font-bold hover:underline">
+              Sign in here
+            </Link>
           </p>
         </div>
-      </div>
+
+      </Card>
     </div>
   );
 };

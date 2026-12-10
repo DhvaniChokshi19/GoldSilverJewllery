@@ -1,7 +1,10 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import axiosInstance from "../api/axios";
 import { GoogleLogin } from "@react-oauth/google";
+import { Sparkles, Phone, Lock, LogIn } from "lucide-react";
+import { saveAuthSession } from "../utils/auth";
+import { Badge, Button, Card, Input } from "../Components/ui";
 
 const LoginPage = () => {
   const navigate = useNavigate();
@@ -11,6 +14,7 @@ const LoginPage = () => {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
   const handleChange = (e) => {
     setFormData({
       ...formData,
@@ -18,6 +22,7 @@ const LoginPage = () => {
     });
     setError("");
   };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -42,105 +47,101 @@ const LoginPage = () => {
         password: formData.password,
       });
       if (response.data.success) {
-        localStorage.setItem("token", response.data.token);
-        localStorage.setItem("user", JSON.stringify(response.data.user));
-
-        alert("LOGIN SUCCESSFUL");
-        localStorage.setItem("isLoggedIn", "true");
-
+        saveAuthSession(response.data);
         navigate("/");
       }
     } catch (err) {
-      setError(err.response?.data?.message || "Login failed Please try again");
+      setError(err.response?.data?.message || "Login failed. Please check credentials and try again.");
     } finally {
       setLoading(false);
     }
   };
-const handleGoogleSuccess = async (credentialResponse) => {
-  try{
-    const response = await axiosInstance.post('/api/google',{
-      credential: credentialResponse.credential,
-    });
-    if(response.data.success){
-      localStorage.setItem("token",response.data.token);
-      localStorage.setItem("user",JSON.stringify(response.data.user));
-      localStorage.setItem("isLoggedIn",true);
-      alert("Login Successful");
-      navigate("/");
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    try {
+      const response = await axiosInstance.post('/api/google', {
+        credential: credentialResponse.credential,
+      });
+      if (response.data.success) {
+        saveAuthSession(response.data);
+        navigate("/");
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Google Login failed");
     }
-  }catch(err){
-    setError(err.response?.data?.message) || "Google Login failed";
-  }
-}
+  };
+
   return (
-    <div className="min-h-[75vh] flex justify-content-center align-items-center t-0">
-      <div className="w-[400px] h-auto flex flex-col px-5 m-auto gap-1 border-1 border-amber-500 bg-yellow-500/20 shadow-xl ">
-        <h2 className="text-blue-500 text-3xl font-bold text-center">
-          Welcome back
-        </h2>
-        <p className="text-black text-sm font-medium text-center mb-3">
-          Login to your account
-        </p>
-        <form onSubmit={handleSubmit} className="mb-5 flex flex-col gap-3">
-          <div className="flex flex-col gap-0">
-            <label htmlFor="mobile" className="text-md text-black font-light">
-              Mobile Number
-            </label>
-            <input
-              className="w-full border-b-2 border-gray-400 duration-300 focus:outline-0"
-              type="text"
-              id="mobile"
-              name="mobile"
-              placeholder="Enter 10-digit mobile number"
-              value={formData.mobile}
-              onChange={handleChange}
-              maxLength="10"
-              required
-            />
-          </div>
-
-          <div className="flex flex-col gap-0">
-            <label htmlFor="password" className="text-md text-black font-light">
-              Password
-            </label>
-            <input
-              className="w-full border-b-2 border-gray-400 duration-300 focus:outline-0"
-              type="password"
-              id="password"
-              name="password"
-              placeholder="Enter your password"
-              value={formData.password}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          {error && (
-            <div className="w-full p-3 bg-red-100 border border-red-400 text-red-700 rounded-md text-sm">
-              {error}
-            </div>
-          )}
-          <button
-            type="submit"
-            className="p-2 btn-primary text-center align-items-center bg-amber-500 text-white font-bold text-lg 
-            mt-10 w-55 border-2 rounded-lg  
-            transition-all 
-               disabled:opacity-50 
-               hover:enabled:-translate-y-0.5 
-               hover:enabled:shadow-[0_6px_20px_rgba(245,175,25,0.4)]"
-            disabled={loading}
-          >
-            {loading ? "Logging in..." : "Login"}
-          </button>
-        </form>
-        <div className="flex items-center gap-3 mb-3">
-          <hr className="flex-1 border-gray-300" />
-          <span className="text-sm text-gray-400 font-light">or login with</span>
-          <hr className="flex-1 border-gray-300" />
+    <div className="min-h-[75vh] flex items-center justify-center py-12 px-4 bg-ivory-canvas">
+      <Card variant="elevated" className="w-full max-w-md p-8">
+        
+        {/* Header */}
+        <div className="text-center mb-6">
+          <Badge tone="gold" size="md" icon={<Sparkles className="w-3.5 h-3.5 text-gold-500" />} className="mb-2">
+            Customer Portal
+          </Badge>
+          <h2 className="text-3xl font-heading font-bold text-ink">
+            Welcome Back
+          </h2>
+          <p className="text-xs text-ink-muted mt-1">
+            Sign in to access your inquiries, orders, and saved items.
+          </p>
         </div>
 
-        {/* ── Google Button ── */}
-        <div className="flex justify-center mb-4">
+        {error && (
+          <div role="alert" className="mb-4 p-3 bg-garnet-50 border border-garnet-200 text-garnet-700 rounded-xl text-xs">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <Input
+            label="10-Digit Mobile Number"
+            type="tel"
+            id="mobile"
+            name="mobile"
+            placeholder="e.g. 9825567478"
+            value={formData.mobile}
+            onChange={handleChange}
+            maxLength="10"
+            autoComplete="tel"
+            leftIcon={<Phone className="w-4 h-4" />}
+            required
+          />
+
+          <Input
+            label="Password"
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Enter password"
+            value={formData.password}
+            onChange={handleChange}
+            autoComplete="current-password"
+            leftIcon={<Lock className="w-4 h-4" />}
+            required
+          />
+
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            loading={loading}
+            leftIcon={<LogIn className="w-4 h-4" />}
+            className="w-full mt-2"
+          >
+            {loading ? "Signing in..." : "Sign In"}
+          </Button>
+        </form>
+
+        <div className="flex items-center gap-3 my-5">
+          <hr className="flex-1 border-hairline" />
+          <span className="text-[11px] text-espresso-400 font-medium">or continue with</span>
+          <hr className="flex-1 border-hairline" />
+        </div>
+
+        {/* Google Sign-in */}
+        <div className="flex justify-center mb-5">
           <GoogleLogin
             onSuccess={handleGoogleSuccess}
             onError={() => setError("Google login failed")}
@@ -149,11 +150,15 @@ const handleGoogleSuccess = async (credentialResponse) => {
             theme="outline"
           />
         </div>
-        <p className="text-sm font-light">
+
+        <p className="text-center text-xs text-ink-muted">
           Don't have an account?{" "}
-          <span onClick={() => navigate("/signup")}>Sign up here</span>
+          <Link to="/signup" className="text-ink-gold font-bold hover:underline">
+            Register here
+          </Link>
         </p>
-      </div>
+
+      </Card>
     </div>
   );
 };

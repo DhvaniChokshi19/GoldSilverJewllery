@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, useCallback, useMemo } from "react";
+import React, { useState, useCallback, useMemo } from "react";
+import { LanguageContext } from "./useTranslation";
 
 const translations = {
   en: {
@@ -282,8 +283,6 @@ const translations = {
   },
 };
 
-const LanguageContext = createContext();
-
 export function LanguageProvider({ children }) {
   const [lang, setLang] = useState(() => {
     return localStorage.getItem("gsj-lang") || "en";
@@ -310,11 +309,3 @@ export function LanguageProvider({ children }) {
     </LanguageContext.Provider>
   );
 }
-
-export function useTranslation() {
-  const ctx = useContext(LanguageContext);
-  if (!ctx) throw new Error("useTranslation must be used within LanguageProvider");
-  return ctx;
-}
-
-export default LanguageContext;

@@ -1,148 +1,152 @@
 import React, { useState } from "react";
-import { ArrowRightLeft, Sparkles, Send, ShieldAlert, Award } from "lucide-react";
+import { ArrowRightLeft, Send } from "lucide-react";
 import { SITE_CONFIG, getWhatsAppInquiryUrl } from "../config/siteConfig";
+import { Card, Input, Select, Button } from "./ui";
+
+const MELT_DEDUCTION_PERCENT = 2.0;
+
+const PURITY_OPTIONS = [
+  { id: "24k", label: "24K Gold (Pure Biscuit Gold - 99.9%)", purity: 99.9, metal: "gold" },
+  { id: "22k", label: "22K Gold (Daagina - 91.6%)", purity: 91.6, metal: "gold" },
+  { id: "20k", label: "20K Gold (Traditional Ornaments - 83.3%)", purity: 83.3, metal: "gold" },
+  { id: "silver999", label: "999 Silver (Pure Silver Articles)", purity: 99.9, metal: "silver" },
+];
 
 const OldGoldCalculator = ({ initialRates }) => {
   const rates = initialRates || SITE_CONFIG.defaultRates;
   const [grossWeight, setGrossWeight] = useState(15);
-  const [purityPercent, setPurityPercent] = useState(91.6); // 22K default 91.6%
+  const [selectedOptionId, setSelectedOptionId] = useState("22k");
   const [stoneWeight, setStoneWeight] = useState(0.5);
-  const [meltDeductionPercent, setMeltDeductionPercent] = useState(2.0); // 2% melting / refining deduction standard
 
-  const gold24kRate = rates.gold24k || SITE_CONFIG.defaultRates.gold24k;
+  const selectedOption = PURITY_OPTIONS.find((o) => o.id === selectedOptionId) || PURITY_OPTIONS[1];
+  const purityPercent = selectedOption.purity;
+  const isSilver = selectedOption.metal === "silver";
+  const benchmarkRate = isSilver
+    ? (rates.silver999 || SITE_CONFIG.defaultRates.silver999)
+    : (rates.gold24k || SITE_CONFIG.defaultRates.gold24k);
 
-  const netGoldWeight = Math.max(0, grossWeight - stoneWeight);
-  const pureGoldWeight = netGoldWeight * (purityPercent / 100);
-  const refinedGoldWeight = pureGoldWeight * ((100 - meltDeductionPercent) / 100);
-  const estimatedExchangeValue = Math.round(refinedGoldWeight * gold24kRate);
+  const netMetalWeight = Math.max(0, grossWeight - stoneWeight);
+  const pureMetalWeight = netMetalWeight * (purityPercent / 100);
+  const refinedMetalWeight = pureMetalWeight * ((100 - MELT_DEDUCTION_PERCENT) / 100);
+  const estimatedExchangeValue = Math.round(refinedMetalWeight * benchmarkRate);
 
   const handleWhatsAppExchangeQuote = () => {
     const url = getWhatsAppInquiryUrl({
-      productName: "Old Gold Trade-In Valuation",
-      weight: `${grossWeight}g gross (${netGoldWeight.toFixed(2)}g net)`,
+      productName: isSilver ? "Old Silver Trade-In Valuation" : "Old Gold Trade-In Valuation",
+      weight: `${grossWeight}g gross (${netMetalWeight.toFixed(2)}g net)`,
       estimatedPrice: estimatedExchangeValue,
-      customMessage: `Old Gold Trade-In Estimate:
+      customMessage: `Old ${isSilver ? "Silver" : "Gold"} Trade-In Estimate:
 - Gross Weight: ${grossWeight} g
 - Stone Weight: ${stoneWeight} g
-- Net Weight: ${netGoldWeight.toFixed(2)} g
+- Net Metal Weight: ${netMetalWeight.toFixed(2)} g
 - Estimated Purity: ${purityPercent}%
-- Estimated Pure Gold Content: ${refinedGoldWeight.toFixed(2)} g
-- Estimated Trade-In / Cash Value: ₹${estimatedExchangeValue.toLocaleString("en-IN")}
+- Estimated Pure ${isSilver ? "Silver" : "Gold"} Content: ${refinedMetalWeight.toFixed(2)} g
+- Estimated Trade-In / Cash Credit: ₹${estimatedExchangeValue.toLocaleString("en-IN")}
 
-I would like to get my old gold tested & exchanged at your showroom!`
+I would like to get my old jewellery tested & exchanged at your showroom!`
     });
     window.open(url, "_blank");
   };
 
   return (
-    <div className="bg-gradient-to-br from-neutral-900 to-amber-950/80 text-white rounded-3xl p-6 sm:p-8 border border-amber-500/30 shadow-2xl relative overflow-hidden">
+    <Card variant="elevated" className="p-6 sm:p-8 relative">
       
-      <div className="flex items-center gap-2 text-amber-400 font-semibold text-xs uppercase tracking-widest mb-1">
-        <ArrowRightLeft className="w-4 h-4" /> Instant Exchange Valuation
+      <div className="flex items-center gap-2 text-ink-gold font-bold text-xs uppercase tracking-wider mb-1">
+        <ArrowRightLeft className="w-4 h-4 text-gold-500" /> Instant Exchange Valuation
       </div>
-      <h2 className="text-2xl sm:text-3xl font-serif font-bold text-amber-100 mb-2">
+      <h2 className="text-2xl sm:text-3xl font-heading font-bold text-ink mb-2">
         Old Gold Exchange & Upgrade Calculator
       </h2>
-      <p className="text-xs text-neutral-400 mb-6">
-        Estimate the maximum melt and trade-in value of your old gold jewellery for upgrading to new GSJ designs.
+      <p className="text-xs text-ink-muted mb-6 leading-relaxed">
+        Estimate the maximum melt and trade-in value of your old gold jewellery for upgrading to new GSJ hallmarked designs.
       </p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         
         <div className="space-y-4">
-          <div>
-            <div className="flex justify-between text-xs text-amber-300 font-bold mb-1">
-              <span>Gross Weight of Old Gold</span>
-              <span>{grossWeight} Grams</span>
-            </div>
-            <input
-              type="number"
-              min="0.1"
-              step="0.1"
-              value={grossWeight}
-              onChange={(e) => setGrossWeight(parseFloat(e.target.value) || 0)}
-              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-amber-200 font-bold focus:outline-none focus:border-amber-500"
-            />
-          </div>
+          <Input
+            label="Gross Weight of Old Gold"
+            type="number"
+            min="0.1"
+            step="0.1"
+            value={grossWeight}
+            onChange={(e) => setGrossWeight(parseFloat(e.target.value) || 0)}
+            rightAddon="g"
+            className="font-bold tabular-nums-luxury"
+          />
 
-          <div>
-            <div className="flex justify-between text-xs text-amber-300 font-bold mb-1">
-              <span>Estimated Purity</span>
-              <span>{purityPercent}%</span>
-            </div>
-            <select
-              value={purityPercent}
-              onChange={(e) => setPurityPercent(parseFloat(e.target.value))}
-              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-amber-200 font-bold focus:outline-none focus:border-amber-500"
-            >
-              <option value={99.9}>24K Gold (99.9% Pure)</option>
-              <option value={91.6}>22K Gold (91.6% Hallmarked)</option>
-              <option value={87.5}>21K Gold (87.5% Purity)</option>
-              <option value={75.0}>18K Gold (75.0% Purity)</option>
-              <option value={58.5}>14K Gold (58.5% Purity)</option>
-            </select>
-          </div>
+          <Select
+            label={`Estimated Purity (${purityPercent}%)`}
+            value={selectedOptionId}
+            onChange={(e) => setSelectedOptionId(e.target.value)}
+            className="font-bold"
+          >
+            {PURITY_OPTIONS.map((opt) => (
+              <option key={opt.id} value={opt.id}>{opt.label}</option>
+            ))}
+          </Select>
 
-          <div>
-            <div className="flex justify-between text-xs text-neutral-400 font-bold mb-1">
-              <span>Approx. Stones / Enamel Weight (Grams)</span>
-              <span>{stoneWeight} Grams</span>
-            </div>
-            <input
-              type="number"
-              min="0"
-              step="0.1"
-              value={stoneWeight}
-              onChange={(e) => setStoneWeight(parseFloat(e.target.value) || 0)}
-              className="w-full bg-neutral-950 border border-neutral-800 rounded-xl px-3 py-2 text-amber-200 focus:outline-none focus:border-amber-500"
-            />
-          </div>
+          <Input
+            label="Approx. Stones / Enamel Weight (Grams)"
+            type="number"
+            min="0"
+            step="0.1"
+            value={stoneWeight}
+            onChange={(e) => setStoneWeight(parseFloat(e.target.value) || 0)}
+            rightAddon="g"
+            className="tabular-nums-luxury"
+          />
         </div>
 
         {/* Valuation Result Box */}
-        <div className="bg-neutral-950 p-6 rounded-2xl border border-amber-500/20 flex flex-col justify-between">
+        <div className="bg-ivory-100 p-6 rounded-luxury border border-hairline flex flex-col justify-between tabular-nums-luxury">
           <div>
-            <div className="text-xs uppercase font-bold text-amber-400 tracking-wider mb-3">
+            <div className="text-xs uppercase font-bold text-ink-gold tracking-wider mb-3">
               Valuation Summary
             </div>
 
-            <div className="space-y-2 text-xs text-neutral-300">
+            <div className="space-y-2.5 text-xs text-ink-secondary">
               <div className="flex justify-between">
-                <span>Net Gold Weight:</span>
-                <span className="font-bold text-white">{netGoldWeight.toFixed(2)} g</span>
+                <span>Net {isSilver ? "Silver" : "Gold"} Weight:</span>
+                <span className="font-bold text-ink">{netMetalWeight.toFixed(2)} g</span>
               </div>
               <div className="flex justify-between">
-                <span>Pure 24K Gold Equivalent:</span>
-                <span className="font-bold text-amber-300">{refinedGoldWeight.toFixed(2)} g</span>
+                <span>Pure {isSilver ? "999 Silver" : "24K Gold"} Equivalent:</span>
+                <span className="font-bold text-ink-gold">{refinedMetalWeight.toFixed(2)} g</span>
               </div>
               <div className="flex justify-between">
-                <span>Current 24K Gold Rate:</span>
-                <span className="font-bold text-white">₹{gold24kRate}/g</span>
+                <span>Current {isSilver ? "999 Silver" : "24K Gold"} Benchmark:</span>
+                <span className="font-bold text-ink">₹{benchmarkRate}/g</span>
               </div>
             </div>
 
-            <div className="mt-4 p-3 bg-amber-500/10 rounded-xl border border-amber-500/30 text-center">
-              <div className="text-[10px] text-amber-300 font-bold uppercase">
-                Estimated Trade-In / Cash Value
+            <div className="mt-5 p-4 bg-surface rounded-xl border border-hairline text-center shadow-subtle">
+              <div className="text-[10px] text-ink-muted font-bold uppercase tracking-wider">
+                Estimated Trade-In / Cash Credit
               </div>
-              <div className="text-2xl font-serif font-extrabold text-amber-200 mt-1">
+              <div className="text-2xl font-heading font-bold text-ink-gold mt-1">
                 ₹{estimatedExchangeValue.toLocaleString("en-IN")}
+              </div>
+              <div className="text-[10px] text-espresso-400 mt-1">
+                Based on free Karatmeter laser analysis at our showroom
               </div>
             </div>
           </div>
 
-          <button
+          <Button
+            variant="whatsapp"
+            size="md"
             onClick={handleWhatsAppExchangeQuote}
-            className="mt-4 w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 text-xs"
+            leftIcon={<Send className="w-4 h-4" />}
+            className="mt-4 w-full"
           >
-            <Send className="w-4 h-4" />
-            <span>Book Purity Test & Exchange on WhatsApp</span>
-          </button>
+            Book Purity Test & Exchange on WhatsApp
+          </Button>
         </div>
 
       </div>
 
-    </div>
+    </Card>
   );
 };
 

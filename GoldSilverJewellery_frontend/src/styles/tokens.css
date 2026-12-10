@@ -1,102 +1,153 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   GOLD & SILVER JEWELLERY — DESIGN TOKENS (LIGHT & DARK THEMES)
+   GSJ JEWELLERS — THREE-LAYER DESIGN TOKEN ARCHITECTURE
+   Layer 1: Primitive Tokens (raw palette, typography, spacing, radii, shadows)
+   Layer 2: Semantic Tokens (purpose-based aliases for surfaces, ink, borders)
+   Layer 3: Component Tokens (button, input, card, badge, dialog overrides)
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
-  /* Color Scheme */
-  color-scheme: dark;
-
-  /* Typography */
-  --font-heading: "Cormorant Garamond", "Playfair Display", Georgia, serif;
-  --font-body: "DM Sans", "Lato", system-ui, sans-serif;
-  --font-gujarati: "Noto Sans Gujarati", "DM Sans", sans-serif;
-
-  /* Neutral Surface & Background Tokens (Dark Mode Default) */
-  --bg-primary: #090807;
-  --bg-surface: #14110e;
-  --bg-surface-hover: #1e1914;
-  --bg-input: #1b1612;
-  --bg-overlay: rgba(0, 0, 0, 0.7);
-
-  /* Border Tokens */
-  --border-color: rgba(160, 125, 78, 0.2);
-  --border-color-hover: rgba(160, 125, 78, 0.5);
-  --border-gold-subtle: rgba(205, 176, 124, 0.3);
-
-  /* Typography Colors */
-  --text-primary: #f5f0eb;
-  --text-secondary: #d4c8b8;
-  --text-muted: #998a78;
-  --text-gold: #cdb07c;
-  --text-gold-bright: #e5cd9c;
-  --text-silver: #cbd5e1;
-
-  /* Brand Accents */
-  --accent-gold-50:  #faf7f2;
-  --accent-gold-100: #f0e6d3;
-  --accent-gold-200: #dfc9a0;
-  --accent-gold-300: #cdb07c;
-  --accent-gold-400: #b8945f;
-  --accent-gold-500: #a07d4e;
-  --accent-gold-600: #886a40;
-
-  --accent-gold-gradient: linear-gradient(135deg, #cdb07c 0%, #a07d4e 40%, #886a40 100%);
-  --accent-gold-btn-gradient: linear-gradient(135deg, #d97706 0%, #b45309 100%);
-
-  /* Status Badges */
-  --badge-gold-bg: rgba(160, 125, 78, 0.15);
-  --badge-gold-text: #cdb07c;
-  --badge-gold-border: rgba(160, 125, 78, 0.35);
-
-  --badge-emerald-bg: rgba(16, 185, 129, 0.15);
-  --badge-emerald-text: #6ee7b7;
-  --badge-emerald-border: rgba(16, 185, 129, 0.35);
-
-  /* Shadows */
-  --card-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
-  --gold-glow-shadow: 0 4px 20px -2px rgba(205, 176, 124, 0.2);
-}
-
-/* ═══════════════════════════════════════════════════════════════════════════
-   LIGHT MODE OVERRIDES — High Contrast Luxury Aesthetics
-   ═══════════════════════════════════════════════════════════════════════════ */
-[data-theme="light"] {
   color-scheme: light;
 
-  /* Neutral Surface & Background Tokens (Light Mode Ivory & White) */
-  --bg-primary: #faf8f5;
-  --bg-surface: #ffffff;
-  --bg-surface-hover: #f5efe6;
-  --bg-input: #fdfbf7;
-  --bg-overlay: rgba(15, 12, 9, 0.4);
+  /* ── LAYER 1: PRIMITIVE TOKENS ────────────────────────────────────────── */
 
-  /* Border Tokens */
-  --border-color: #e6dccb;
-  --border-color-hover: #cbb89b;
-  --border-gold-subtle: rgba(133, 77, 14, 0.3);
+  /* Warm Ivory & Espresso Neutrals */
+  --primitive-ivory-50: #fdfcf9;
+  --primitive-ivory-100: #faf7f2;
+  --primitive-ivory-200: #f4efe6;
+  --primitive-ivory-300: #eae2d6;
+  --primitive-ivory-400: #d8cdbd;
 
-  /* Typography Colors — High Contrast WCAG AAA */
-  --text-primary: #1c1917;
-  --text-secondary: #292524;
-  --text-muted: #6b635b;
-  --text-gold: #854d0e;
-  --text-gold-bright: #92400e;
-  --text-silver: #475569;
+  --primitive-espresso-950: #15110e;
+  --primitive-espresso-900: #1c1815;
+  --primitive-espresso-800: #29221d;
+  --primitive-espresso-700: #4a3e35;
+  --primitive-espresso-500: #786b60;
+  --primitive-espresso-400: #9c8f83;
 
-  /* Brand Accents */
-  --accent-gold-gradient: linear-gradient(135deg, #854d0e 0%, #a16207 50%, #713f12 100%);
-  --accent-gold-btn-gradient: linear-gradient(135deg, #b45309 0%, #78350f 100%);
+  /* Antique Gold Scale */
+  --primitive-gold-50: #faf6ed;
+  --primitive-gold-100: #f4ecdc;
+  --primitive-gold-200: #e8dbbe;
+  --primitive-gold-300: #d6be8e;
+  --primitive-gold-400: #c5a059;
+  --primitive-gold-500: #9e7b3b;
+  --primitive-gold-600: #8c6827;
+  --primitive-gold-700: #6f501b;
+  --primitive-gold-800: #523814;
+  --primitive-gold-900: #3b270c;
 
-  /* Status Badges */
-  --badge-gold-bg: #fef3c7;
-  --badge-gold-text: #854d0e;
-  --badge-gold-border: #fde68a;
+  /* Sterling Silver Scale */
+  --primitive-silver-50: #f8fafc;
+  --primitive-silver-100: #f1f5f9;
+  --primitive-silver-200: #e2e8f0;
+  --primitive-silver-300: #cbd5e1;
+  --primitive-silver-400: #94a3b8;
+  --primitive-silver-500: #64748b;
+  --primitive-silver-600: #475569;
+  --primitive-silver-700: #334155;
+  --primitive-silver-800: #1e293b;
 
-  --badge-emerald-bg: #ecfdf5;
-  --badge-emerald-text: #047857;
-  --badge-emerald-border: #a7f3d0;
+  /* Heritage Status Accents */
+  --primitive-emerald-50: #ecfdf5;
+  --primitive-emerald-200: #bbf7d0;
+  --primitive-emerald-600: #15803d;
+  --primitive-emerald-700: #166534;
+
+  --primitive-garnet-50: #fef2f2;
+  --primitive-garnet-200: #fecaca;
+  --primitive-garnet-600: #b91c1c;
+  --primitive-garnet-700: #991b1b;
+
+  --primitive-rose-50: #fdf2f0;
+  --primitive-rose-200: #f5d0c8;
+  --primitive-rose-700: #8a4334;
+
+  /* Typography Primitives */
+  --font-heading: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  --font-body: "Plus Jakarta Sans", "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-gujarati: "Noto Sans Gujarati", "Plus Jakarta Sans", sans-serif;
+
+  /* Spacing & Radii */
+  --space-section: 3.5rem;
+  --space-card: 1.5rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
 
   /* Shadows */
-  --card-shadow: 0 8px 25px -4px rgba(133, 77, 14, 0.08);
-  --gold-glow-shadow: 0 4px 16px -2px rgba(133, 77, 14, 0.15);
+  --shadow-subtle: 0 2px 10px -2px rgba(28, 24, 21, 0.04), 0 1px 3px rgba(28, 24, 21, 0.03);
+  --shadow-card: 0 10px 28px -6px rgba(28, 24, 21, 0.07), 0 2px 8px -2px rgba(28, 24, 21, 0.04);
+  --shadow-elevated: 0 20px 44px -10px rgba(28, 24, 21, 0.14), 0 6px 16px -4px rgba(28, 24, 21, 0.06);
+  --shadow-gold-glow: 0 6px 20px -4px rgba(158, 123, 59, 0.35);
+
+  /* Motion */
+  --duration-fast: 150ms;
+  --duration-normal: 220ms;
+  --duration-slow: 350ms;
+
+  /* ── LAYER 2: SEMANTIC TOKENS ─────────────────────────────────────────── */
+
+  /* Surfaces */
+  --bg-canvas: var(--primitive-ivory-100);
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: var(--primitive-ivory-200);
+  --bg-surface-hover: #efe8dc;
+  --bg-dark-header: var(--primitive-espresso-950);
+  --bg-dark-card: var(--primitive-espresso-800);
+
+  /* Ink & Contrast */
+  --text-ink: var(--primitive-espresso-900);
+  --text-ink-secondary: var(--primitive-espresso-700);
+  --text-muted: var(--primitive-espresso-500);
+  --text-gold: var(--primitive-gold-600);
+  --text-gold-bright: var(--primitive-gold-500);
+  --text-silver: var(--primitive-silver-600);
+  --text-garnet: var(--primitive-garnet-700);
+
+  /* Borders & Focus */
+  --border-subtle: var(--primitive-ivory-300);
+  --border-hover: var(--primitive-ivory-400);
+  --border-gold: var(--primitive-gold-400);
+  --border-gold-subtle: rgba(197, 160, 89, 0.3);
+  --border-silver: var(--primitive-silver-300);
+  --focus-ring: var(--primitive-gold-600);
+
+  /* Badges & Semantic Highlights */
+  --badge-gold-bg: var(--primitive-gold-50);
+  --badge-gold-text: var(--primitive-gold-600);
+  --badge-gold-border: var(--primitive-gold-200);
+
+  --badge-silver-bg: var(--primitive-silver-100);
+  --badge-silver-text: var(--primitive-silver-700);
+  --badge-silver-border: var(--primitive-silver-300);
+
+  --badge-emerald-bg: var(--primitive-emerald-50);
+  --badge-emerald-text: var(--primitive-emerald-600);
+  --badge-emerald-border: var(--primitive-emerald-200);
+
+  --badge-garnet-bg: var(--primitive-garnet-50);
+  --badge-garnet-text: var(--primitive-garnet-700);
+  --badge-garnet-border: var(--primitive-garnet-200);
+
+  /* ── LAYER 3: COMPONENT TOKENS ────────────────────────────────────────── */
+  --btn-primary-bg: var(--primitive-gold-500);
+  --btn-primary-hover: var(--primitive-gold-600);
+  --btn-primary-fg: #ffffff;
+
+  --btn-secondary-bg: var(--primitive-espresso-900);
+  --btn-secondary-hover: var(--primitive-espresso-800);
+  --btn-secondary-fg: #ffffff;
+
+  --input-bg: var(--bg-surface);
+  --input-border: var(--border-subtle);
+  --input-focus: var(--primitive-gold-500);
+  --input-height: 2.5rem;
+
+  --card-bg: var(--bg-surface);
+  --card-border: var(--border-subtle);
+  --card-radius: var(--radius-xl);
+  --card-shadow: var(--shadow-subtle);
 }

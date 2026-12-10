@@ -1,60 +1,45 @@
-import React, { useState, useEffect } from "react";
-import { Calculator, Sparkles, Send, RefreshCw, CheckCircle2, ShieldCheck } from "lucide-react";
-import { SITE_CONFIG, calculateJewelleryPrice, getWhatsAppInquiryUrl } from "../config/siteConfig";
+import React, { useState } from "react";
+import { Calculator, Sparkles, Send, ShieldCheck } from "lucide-react";
+import {
+  SITE_CONFIG,
+  calculateJewelleryPrice,
+  getRateForMetalPurity,
+  getWhatsAppInquiryUrl,
+} from "../config/siteConfig";
+import { Card, Badge, Button, Input, PriceBreakdown } from "./ui";
 
 const PriceCalculator = ({ initialRates }) => {
-  const rates = initialRates || SITE_CONFIG.defaultRates;
-
   const [metal, setMetal] = useState("gold"); // 'gold' | 'silver'
-  const [purity, setPurity] = useState("22k"); // '24k', '22k', '18k', '14k', '999', '925'
+  const [purity, setPurity] = useState("22k"); // '24k', '22k', '20k', '999'
   const [weight, setWeight] = useState(10);
   const [makingChargeType, setMakingChargeType] = useState("percent"); // 'percent' | 'fixed'
   const [makingChargeValue, setMakingChargeValue] = useState(12);
-  const [wastagePercent, setWastagePercent] = useState(0);
-  const [gstPercent, setGstPercent] = useState(3.0);
   const [customNote, setCustomNote] = useState("");
 
-  // Determine current rate per gram based on selected metal & purity
-  const getRatePerGram = () => {
-    if (metal === "gold") {
-      switch (purity) {
-        case "24k": return rates.gold24k || SITE_CONFIG.defaultRates.gold24k;
-        case "22k": return rates.gold22k || SITE_CONFIG.defaultRates.gold22k;
-        case "18k": return rates.gold18k || SITE_CONFIG.defaultRates.gold18k;
-        case "14k": return rates.gold14k || SITE_CONFIG.defaultRates.gold14k;
-        default: return rates.gold22k || SITE_CONFIG.defaultRates.gold22k;
-      }
-    } else {
-      switch (purity) {
-        case "999": return rates.silver999 || SITE_CONFIG.defaultRates.silver999;
-        case "925": return rates.silver925 || SITE_CONFIG.defaultRates.silver925;
-        default: return rates.silver999 || SITE_CONFIG.defaultRates.silver999;
-      }
+  const handleSelectMetal = (nextMetal) => {
+    setMetal(nextMetal);
+    if (nextMetal === "gold" && !["24k", "22k", "20k"].includes(purity)) {
+      setPurity("22k");
+    } else if (nextMetal === "silver" && purity !== "999") {
+      setPurity("999");
     }
   };
 
-  // Adjust default purity when metal changes
-  useEffect(() => {
-    if (metal === "gold" && !["24k", "22k", "18k", "14k"].includes(purity)) {
-      setPurity("22k");
-    } else if (metal === "silver" && !["999", "925"].includes(purity)) {
-      setPurity("999");
-    }
-  }, [metal]);
-
-  const currentRate = getRatePerGram();
+  const currentRate = getRateForMetalPurity(initialRates, metal, purity);
 
   const breakdown = calculateJewelleryPrice({
     weightGrams: weight,
     baseRatePerGram: currentRate,
     makingChargeType,
     makingChargeValue,
-    wastagePercent,
-    gstPercent
+    wastagePercent: 0,
+    gstPercent: SITE_CONFIG.gstRatePercent,
   });
 
   const handleWhatsAppQuote = () => {
-    const purityLabel = metal === "gold" ? `Gold ${purity.toUpperCase()}` : `Silver ${purity}`;
+    const purityLabel = metal === "gold"
+      ? (purity === "24k" ? "24K Gold (Pure Biscuit Gold)" : purity === "22k" ? "22K Gold (Daagina)" : "20K Gold")
+      : "999 Silver";
     const url = getWhatsAppInquiryUrl({
       productName: `Custom Price Estimate (${purityLabel})`,
       metalPurity: purityLabel,
@@ -73,26 +58,21 @@ ${customNote ? `Note: ${customNote}` : ""}`
   };
 
   return (
-    <div className="bg-gradient-to-br from-neutral-900 via-neutral-950 to-amber-950 text-white rounded-3xl p-6 sm:p-8 border border-amber-500/30 shadow-2xl relative overflow-hidden">
+    <Card variant="elevated" className="p-6 sm:p-8 relative">
       
-      {/* Glow effect background */}
-      <div className="absolute -top-24 -right-24 w-60 h-60 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div className="absolute -bottom-24 -left-24 w-60 h-60 bg-amber-600/10 rounded-full blur-3xl pointer-events-none"></div>
-
       {/* Header */}
-      <div className="flex flex-wrap justify-between items-center mb-6 pb-4 border-b border-amber-500/20">
+      <div className="flex flex-wrap justify-between items-center mb-6 pb-4 border-b border-hairline">
         <div>
-          <div className="flex items-center gap-2 text-amber-400 font-semibold text-xs uppercase tracking-widest mb-1">
-            <Calculator className="w-4 h-4" /> Transparent Pricing Engine
+          <div className="flex items-center gap-2 text-ink-gold font-bold text-xs uppercase tracking-wider mb-1">
+            <Calculator className="w-4 h-4 text-gold-500" /> Transparent Pricing Engine
           </div>
-          <h2 className="text-2xl sm:text-3xl font-serif font-bold text-amber-100">
+          <h2 className="text-2xl sm:text-3xl font-heading font-bold text-ink">
             Live Jewellery Cost Calculator
           </h2>
         </div>
-        <div className="flex items-center gap-2 text-xs bg-amber-500/10 text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-full mt-2 sm:mt-0">
-          <ShieldCheck className="w-4 h-4 text-amber-400" />
-          <span>BIS Hallmarked Standards</span>
-        </div>
+        <Badge tone="hallmark" size="lg" icon={<ShieldCheck className="w-4 h-4" />} className="mt-2 sm:mt-0">
+          BIS 916 & 999 Hallmark Standards
+        </Badge>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -102,81 +82,79 @@ ${customNote ? `Note: ${customNote}` : ""}`
           
           {/* 1. Metal Selection */}
           <div>
-            <label className="block text-xs font-bold text-amber-300/80 uppercase tracking-wider mb-2">
+            <label className="block text-xs font-bold text-ink-secondary uppercase tracking-wider mb-2">
               Select Precious Metal
             </label>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
-                onClick={() => setMetal("gold")}
-                className={`py-3 px-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all border ${
+                onClick={() => handleSelectMetal("gold")}
+                className={`py-3 px-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all border cursor-pointer ${
                   metal === "gold"
-                    ? "bg-gradient-to-r from-amber-500 to-amber-600 text-neutral-950 border-amber-400 shadow-lg shadow-amber-500/20 scale-[1.02]"
-                    : "bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-amber-500/40"
+                    ? "bg-gold-50 text-gold-600 border-hairline-gold shadow-subtle"
+                    : "bg-ivory-100 text-ink-muted border-hairline hover:border-hairline-hover"
                 }`}
               >
-                <Sparkles className="w-4 h-4" /> Gold
+                <Sparkles className="w-4 h-4 text-gold-500" /> Gold Jewellery
               </button>
               <button
                 type="button"
-                onClick={() => setMetal("silver")}
-                className={`py-3 px-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all border ${
+                onClick={() => handleSelectMetal("silver")}
+                className={`py-3 px-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all border cursor-pointer ${
                   metal === "silver"
-                    ? "bg-gradient-to-r from-slate-200 to-slate-400 text-neutral-950 border-slate-300 shadow-lg shadow-slate-400/20 scale-[1.02]"
-                    : "bg-neutral-900 text-neutral-300 border-neutral-800 hover:border-slate-500/40"
+                    ? "bg-silver-100 text-silver-800 border-silver-400 shadow-subtle"
+                    : "bg-ivory-100 text-ink-muted border-hairline hover:border-hairline-hover"
                 }`}
               >
-                <Sparkles className="w-4 h-4" /> Silver
+                <Sparkles className="w-4 h-4 text-silver-500" /> Silver Articles
               </button>
             </div>
           </div>
 
           {/* 2. Purity Selection */}
           <div>
-            <label className="block text-xs font-bold text-amber-300/80 uppercase tracking-wider mb-2">
+            <label className="block text-xs font-bold text-ink-secondary uppercase tracking-wider mb-2">
               Select Purity / Karat
             </label>
             {metal === "gold" ? (
-              <div className="grid grid-cols-4 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 {[
-                  { id: "24k", label: "24K (999)", desc: "Pure Bullion" },
-                  { id: "22k", label: "22K (916)", desc: "Standard" },
-                  { id: "18k", label: "18K (750)", desc: "Diamond" },
-                  { id: "14k", label: "14K (585)", desc: "Daily Wear" }
+                  { id: "24k", label: "24K (Pure Biscuit Gold)", desc: "Pure 999 Bullion" },
+                  { id: "22k", label: "22K (Daagina)", desc: "BIS 916 Hallmark" },
+                  { id: "20k", label: "20K Gold", desc: "Traditional 833 Ornaments" },
                 ].map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setPurity(item.id)}
-                    className={`py-2 px-2 rounded-xl text-center transition-all border ${
+                    className={`py-2 px-3 rounded-xl text-center transition-all border cursor-pointer ${
                       purity === item.id
-                        ? "bg-amber-500/20 border-amber-400 text-amber-200 font-bold shadow"
-                        : "bg-neutral-900 border-neutral-800 text-neutral-400 hover:border-neutral-700"
+                        ? "bg-gold-50 border-hairline-gold text-gold-600 font-bold shadow-subtle"
+                        : "bg-ivory-100 border-hairline text-ink-muted hover:border-hairline-hover"
                     }`}
                   >
-                    <div className="text-sm">{item.label}</div>
-                    <div className="text-[10px] opacity-75">{item.desc}</div>
+                    <div className="text-xs font-bold">{item.label}</div>
+                    <div className="text-[10px] text-ink-muted">{item.desc}</div>
                   </button>
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3">
                 {[
-                  { id: "999", label: "999 Fine Silver", desc: "Pure Articles & Coins" },
-                  { id: "925", label: "925 Sterling Silver", desc: "Designer Silver Jewellery" }
+                  { id: "999", label: "999 Silver", desc: "Fine Silver Coins, Puja Utensils & Articles" }
                 ].map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => setPurity(item.id)}
-                    className={`py-2.5 px-3 rounded-xl text-left transition-all border ${
+                    className={`py-2.5 px-3 rounded-xl text-left transition-all border cursor-pointer ${
                       purity === item.id
-                        ? "bg-slate-500/20 border-slate-300 text-slate-100 font-bold shadow"
-                        : "bg-neutral-900 border-neutral-800 text-neutral-400 hover:border-neutral-700"
+                        ? "bg-silver-100 border-silver-400 text-ink font-bold shadow-subtle"
+                        : "bg-ivory-100 border-hairline text-ink-muted hover:border-hairline-hover"
                     }`}
                   >
-                    <div className="text-sm">{item.label}</div>
-                    <div className="text-[10px] opacity-75">{item.desc}</div>
+                    <div className="text-xs font-bold">{item.label}</div>
+                    <div className="text-[10px] text-ink-muted">{item.desc}</div>
                   </button>
                 ))}
               </div>
@@ -186,28 +164,31 @@ ${customNote ? `Note: ${customNote}` : ""}`
           {/* 3. Weight Input & Slider */}
           <div>
             <div className="flex justify-between items-center mb-2">
-              <label className="text-xs font-bold text-amber-300/80 uppercase tracking-wider">
+              <label htmlFor="calc-weight-range" className="text-xs font-bold text-ink-secondary uppercase tracking-wider">
                 Gross Weight in Grams
               </label>
-              <span className="text-sm font-bold text-amber-400">{weight} Grams</span>
+              <span className="text-sm font-heading font-bold text-ink tabular-nums-luxury">{weight} Grams</span>
             </div>
             <div className="flex gap-3 items-center">
               <input
+                id="calc-weight-range"
                 type="range"
                 min="0.5"
                 max="250"
                 step="0.5"
                 value={weight}
                 onChange={(e) => setWeight(parseFloat(e.target.value) || 0)}
-                className="w-full h-2 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-amber-500"
+                className="w-full h-2 bg-ivory-300 rounded-lg appearance-none cursor-pointer accent-gold-500"
               />
-              <input
+              <Input
                 type="number"
+                aria-label="Gross Weight in Grams"
                 min="0.1"
                 step="0.1"
                 value={weight}
                 onChange={(e) => setWeight(parseFloat(e.target.value) || 0)}
-                className="w-24 bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-right font-bold text-amber-200 focus:outline-none focus:border-amber-500"
+                containerClassName="w-24 shrink-0"
+                className="text-right font-bold tabular-nums-luxury"
               />
             </div>
           </div>
@@ -215,17 +196,17 @@ ${customNote ? `Note: ${customNote}` : ""}`
           {/* 4. Making Charge Controls */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold text-amber-300/80 uppercase tracking-wider mb-2">
+              <label className="block text-xs font-bold text-ink-secondary uppercase tracking-wider mb-2">
                 Making Charges Mode
               </label>
-              <div className="grid grid-cols-2 gap-2 bg-neutral-900 p-1 rounded-xl border border-neutral-800">
+              <div className="grid grid-cols-2 gap-2 bg-ivory-100 p-1 rounded-xl border border-hairline">
                 <button
                   type="button"
                   onClick={() => setMakingChargeType("percent")}
-                  className={`py-1.5 text-xs font-bold rounded-lg transition-all ${
+                  className={`py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                     makingChargeType === "percent"
-                      ? "bg-amber-500 text-neutral-950"
-                      : "text-neutral-400 hover:text-white"
+                      ? "bg-surface text-ink shadow-subtle border border-hairline"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   Percentage (%)
@@ -233,10 +214,10 @@ ${customNote ? `Note: ${customNote}` : ""}`
                 <button
                   type="button"
                   onClick={() => setMakingChargeType("fixed")}
-                  className={`py-1.5 text-xs font-bold rounded-lg transition-all ${
+                  className={`py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                     makingChargeType === "fixed"
-                      ? "bg-amber-500 text-neutral-950"
-                      : "text-neutral-400 hover:text-white"
+                      ? "bg-surface text-ink shadow-subtle border border-hairline"
+                      : "text-ink-muted hover:text-ink"
                   }`}
                 >
                   Fixed / Gram (₹)
@@ -244,115 +225,77 @@ ${customNote ? `Note: ${customNote}` : ""}`
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-amber-300/80 uppercase tracking-wider mb-2">
-                Making Charge {makingChargeType === "percent" ? "(%)" : "(₹ per gram)"}
-              </label>
-              <input
-                type="number"
-                min="0"
-                step="0.5"
-                value={makingChargeValue}
-                onChange={(e) => setMakingChargeValue(parseFloat(e.target.value) || 0)}
-                className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 font-bold text-amber-200 focus:outline-none focus:border-amber-500"
-              />
-            </div>
+            <Input
+              label={`Making Charge ${makingChargeType === "percent" ? "(%)" : "(₹ per gram)"}`}
+              type="number"
+              min="0"
+              step="0.5"
+              value={makingChargeValue}
+              onChange={(e) => setMakingChargeValue(parseFloat(e.target.value) || 0)}
+              className="font-bold tabular-nums-luxury"
+            />
           </div>
 
           {/* Optional Note */}
-          <div>
-            <label className="block text-xs font-bold text-neutral-400 uppercase tracking-wider mb-1">
-              Custom Requirements / Design Description (Optional)
-            </label>
-            <input
-              type="text"
-              placeholder="e.g. Ring with floral engraving, size 14"
-              value={customNote}
-              onChange={(e) => setCustomNote(e.target.value)}
-              className="w-full bg-neutral-900 border border-neutral-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
-            />
-          </div>
+          <Input
+            label="Custom Requirements (Optional)"
+            type="text"
+            placeholder="e.g. 22K Antique Ring, Size 14, ruby center"
+            value={customNote}
+            onChange={(e) => setCustomNote(e.target.value)}
+          />
 
         </div>
 
         {/* Right Summary Invoice Breakdown Card */}
-        <div className="lg:col-span-5 flex flex-col justify-between bg-neutral-950/80 rounded-2xl p-6 border border-amber-500/20 shadow-inner">
+        <div className="lg:col-span-5 flex flex-col justify-between bg-ivory-100 rounded-luxury p-6 border border-hairline shadow-subtle tabular-nums-luxury">
           <div>
-            <div className="flex justify-between items-center border-b border-neutral-800 pb-3 mb-4">
-              <span className="text-xs uppercase font-bold tracking-widest text-amber-400">
+            <div className="flex justify-between items-center border-b border-hairline pb-3 mb-4">
+              <span className="text-xs uppercase font-bold tracking-wider text-ink-gold">
                 Itemized Estimation
               </span>
-              <span className="text-xs text-neutral-400">Rate: ₹{currentRate}/g</span>
+              <span className="text-xs text-ink-muted">Live Rate: ₹{currentRate}/g</span>
             </div>
 
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between text-neutral-300">
-                <span>
-                  Metal Value ({weight}g × ₹{currentRate}):
-                </span>
-                <span className="font-semibold text-white">
-                  ₹{breakdown.rawMetalCost.toLocaleString("en-IN")}
-                </span>
-              </div>
-
-              {breakdown.wastageCost > 0 && (
-                <div className="flex justify-between text-neutral-300">
-                  <span>Wastage ({wastagePercent}%):</span>
-                  <span className="font-semibold text-white">
-                    ₹{breakdown.wastageCost.toLocaleString("en-IN")}
-                  </span>
-                </div>
-              )}
-
-              <div className="flex justify-between text-neutral-300">
-                <span>
-                  Making Charges ({makingChargeType === "percent" ? `${makingChargeValue}%` : `₹${makingChargeValue}/g`}):
-                </span>
-                <span className="font-semibold text-white">
-                  ₹{breakdown.makingChargeCost.toLocaleString("en-IN")}
-                </span>
-              </div>
-
-              <div className="flex justify-between text-neutral-300 pt-2 border-t border-neutral-800/60">
-                <span>Subtotal:</span>
-                <span className="font-semibold text-white">
-                  ₹{breakdown.subtotal.toLocaleString("en-IN")}
-                </span>
-              </div>
-
-              <div className="flex justify-between text-amber-300/80">
-                <span>GST Tax (3.0%):</span>
-                <span className="font-semibold">
-                  + ₹{breakdown.gstAmount.toLocaleString("en-IN")}
-                </span>
-              </div>
-
-            </div>
+            <PriceBreakdown
+              weightGrams={weight}
+              baseRatePerGram={currentRate}
+              rawMetalCost={breakdown.rawMetalCost}
+              wastageCost={breakdown.wastageCost}
+              makingChargeCost={breakdown.makingChargeCost}
+              makingLabel={`Making Charges (${makingChargeType === "percent" ? `${makingChargeValue}%` : `₹${makingChargeValue}/g`})`}
+              gstPercent={SITE_CONFIG.gstRatePercent}
+              gstAmount={breakdown.gstAmount}
+              totalPrice={breakdown.totalPrice}
+              className="border-0 p-0 bg-transparent"
+            />
 
             {/* Total Highlight Box */}
-            <div className="mt-6 p-4 rounded-xl bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent border border-amber-500/40 text-center">
-              <div className="text-xs uppercase font-bold text-amber-300 tracking-wider">
+            <div className="mt-5 p-4 rounded-xl bg-surface border border-hairline text-center shadow-subtle">
+              <div className="text-xs uppercase font-bold text-ink-muted tracking-wider">
                 Estimated Net Price
               </div>
-              <div className="text-3xl font-serif font-extrabold text-amber-200 mt-1">
+              <div className="text-3xl font-heading font-bold text-ink-gold mt-1">
                 ₹{breakdown.totalPrice.toLocaleString("en-IN")}
               </div>
-              <div className="text-[11px] text-neutral-400 mt-1">
-                Includes Metal Cost + Making + 3% GST
+              <div className="text-[11px] text-ink-muted mt-1">
+                Includes Pure Metal + Making Charges + 3% GST
               </div>
             </div>
           </div>
 
           {/* Action Button: WhatsApp Quote */}
-          <div className="mt-6">
-            <button
+          <div className="mt-6 space-y-2">
+            <Button
+              variant="whatsapp"
+              size="lg"
               onClick={handleWhatsAppQuote}
-              className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-emerald-900/30 transition-all hover:scale-[1.01]"
+              leftIcon={<Send className="w-4 h-4" />}
+              className="w-full"
             >
-              <Send className="w-5 h-5" />
-              <span>Send Calculation & Get Quote on WhatsApp</span>
-            </button>
-            <p className="text-[10px] text-center text-neutral-400 mt-2">
+              Get WhatsApp Quote & Lock Rate
+            </Button>
+            <p className="text-[10px] text-center text-espresso-400">
               Rates subject to live bullion market movement at final billing.
             </p>
           </div>
@@ -361,7 +304,7 @@ ${customNote ? `Note: ${customNote}` : ""}`
 
       </div>
 
-    </div>
+    </Card>
   );
 };
 
