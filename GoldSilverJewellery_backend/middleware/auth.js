@@ -1,9 +1,10 @@
 import jwt from "jsonwebtoken";
+import { getJwtSecret } from "../utils/requestHelper.js";
 
-const authMiddleware = async (req, res, next) => {
+const authMiddleware = (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
-    const token = authHeader && authHeader.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
+    const token = authHeader?.startsWith("Bearer ") ? authHeader.split(" ")[1] : null;
 
     if (!token) {
       return res.status(401).json({
@@ -12,11 +13,10 @@ const authMiddleware = async (req, res, next) => {
       });
     }
 
-    const JWT_SECRET = process.env.JWT_SECRET || "your_secret_key";
-    const decoded = jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, getJwtSecret());
     req.userId = decoded.id;
     next();
-  } catch (err) {
+  } catch {
     return res.status(401).json({
       success: false,
       message: "Token is invalid or expired",

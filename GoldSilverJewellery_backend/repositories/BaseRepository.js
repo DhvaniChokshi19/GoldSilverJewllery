@@ -10,24 +10,26 @@ export default class BaseRepository {
   }
 
   /**
+   * Apply query options (sort, populate, pagination, lean) to a Mongoose query.
+   */
+  _applyOptions(query, options = {}, { paginate = false } = {}) {
+    if (options.sort) query = query.sort(options.sort);
+    if (options.populate) {
+      query = query.populate(options.populate);
+    }
+    if (paginate) {
+      if (options.skip) query = query.skip(options.skip);
+      if (options.limit) query = query.limit(options.limit);
+    }
+    if (options.lean) query = query.lean();
+    return query;
+  }
+
+  /**
    * Find documents matching filter with optional sorting, population, pagination, and projection.
    */
   async find(filter = {}, projection = null, options = {}) {
-    let query = this.model.find(filter, projection);
-    if (options.sort) query = query.sort(options.sort);
-    if (options.populate) {
-      if (Array.isArray(options.populate)) {
-        options.populate.forEach((p) => {
-          query = query.populate(p);
-        });
-      } else {
-        query = query.populate(options.populate);
-      }
-    }
-    if (options.skip) query = query.skip(options.skip);
-    if (options.limit) query = query.limit(options.limit);
-    if (options.lean) query = query.lean();
-
+    const query = this._applyOptions(this.model.find(filter, projection), options, { paginate: true });
     return await query.exec();
   }
 
@@ -35,19 +37,7 @@ export default class BaseRepository {
    * Find a single document matching filter.
    */
   async findOne(filter = {}, projection = null, options = {}) {
-    let query = this.model.findOne(filter, projection);
-    if (options.sort) query = query.sort(options.sort);
-    if (options.populate) {
-      if (Array.isArray(options.populate)) {
-        options.populate.forEach((p) => {
-          query = query.populate(p);
-        });
-      } else {
-        query = query.populate(options.populate);
-      }
-    }
-    if (options.lean) query = query.lean();
-
+    const query = this._applyOptions(this.model.findOne(filter, projection), options);
     return await query.exec();
   }
 
@@ -55,18 +45,7 @@ export default class BaseRepository {
    * Find document by ID.
    */
   async findById(id, projection = null, options = {}) {
-    let query = this.model.findById(id, projection);
-    if (options.populate) {
-      if (Array.isArray(options.populate)) {
-        options.populate.forEach((p) => {
-          query = query.populate(p);
-        });
-      } else {
-        query = query.populate(options.populate);
-      }
-    }
-    if (options.lean) query = query.lean();
-
+    const query = this._applyOptions(this.model.findById(id, projection), options);
     return await query.exec();
   }
 

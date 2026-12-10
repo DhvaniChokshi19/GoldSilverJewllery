@@ -1,6 +1,7 @@
 import SubCategoryRepository from "../repositories/SubCategoryRepository.js";
 import ProductRepository from "../repositories/ProductRepository.js";
-import { uploadToCloudinary, deleteFromCloudinary } from "../utils/cloudinaryHelper.js";
+import { uploadToCloudinary, deleteFromCloudinary, deleteManyFromCloudinary } from "../utils/cloudinaryHelper.js";
+import { parseBoolean } from "../utils/requestHelper.js";
 import asyncHandler from "../middleware/asyncHandler.js";
 
 // GET all for a category — admin (uses aggregated counts)
@@ -16,7 +17,7 @@ export const getSubCategoriesByCategory = asyncHandler(async (req, res) => {
   const data = await SubCategoryRepository.find(
     { categoryId: req.params.categoryId, isVisible: true },
     null,
-    { sort: { order: 1 } }
+    { sort: { createdAt: 1 }, lean: true }
   );
   res.json({ success: true, data });
 });
@@ -37,7 +38,7 @@ export const createSubCategory = asyncHandler(async (req, res) => {
     name,
     label: label || "",
     imageUrl,
-    isVisible: isVisible !== "false",
+    isVisible: parseBoolean(isVisible, true),
   });
 
   res.status(201).json({ success: true, data: sub });
@@ -65,7 +66,7 @@ export const updateSubCategory = asyncHandler(async (req, res) => {
     name,
     label: label || "",
     imageUrl,
-    isVisible: isVisible !== "false",
+    isVisible: parseBoolean(isVisible, true),
   });
 
   res.json({ success: true, data: updated });
@@ -83,16 +84,22 @@ export const toggleSubCategoryVisibility = asyncHandler(async (req, res) => {
   res.json({ success: true, data: sub });
 });
 
-// DELETE — also deletes products under it
+// DELETE — also deletes products and Cloudinary images under it
 export const deleteSubCategory = asyncHandler(async (req, res) => {
   const sub = await SubCategoryRepository.findById(req.params.id);
   if (!sub) {
     return res.status(404).json({ success: false, message: "SubCategory not found" });
   }
 
-  await deleteFromCloudinary(sub.imageUrl);
-  await ProductRepository.deleteMany({ subCategoryId: req.params.id });
-  await SubCategoryRepository.deleteOne({ _id: req.params.id });
+  const filter = { subCategoryId: req.params.id };
+  const prods = await ProductRepository.find(filter, { images: 1 }, { lean: true });
+  const imageUrls = [sub.imageUrl, ...prods.flatMap((p) => p.images || [])];
+
+  await Promise.all([
+    deleteManyFromCloudinary(imageUrls),
+    ProductRepository.deleteMany(filter),
+    SubCategoryRepository.deleteOne({ _id: req.params.id }),
+  ]);
 
   res.json({ success: true, message: "SubCategory and its products deleted successfully" });
 });

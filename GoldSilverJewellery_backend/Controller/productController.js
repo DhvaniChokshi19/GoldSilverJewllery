@@ -1,6 +1,29 @@
 import ProductRepository from "../repositories/ProductRepository.js";
-import { uploadToCloudinary, deleteFromCloudinary } from "../utils/cloudinaryHelper.js";
+import { uploadToCloudinary, deleteManyFromCloudinary } from "../utils/cloudinaryHelper.js";
+import { parseBoolean, parseArrayField } from "../utils/requestHelper.js";
 import asyncHandler from "../middleware/asyncHandler.js";
+
+const buildProductFields = (body) => ({
+  collectionId: body.collectionId,
+  categoryId: body.categoryId,
+  subCategoryId: body.subCategoryId || null,
+  name: body.name,
+  label: body.label || "",
+  productCode: body.productCode || "",
+  weight: body.weight || "",
+  price: body.price,
+  isVisible: parseBoolean(body.isVisible, true),
+  isFeatured: parseBoolean(body.isFeatured, false),
+  isBestseller: parseBoolean(body.isBestseller, false),
+});
+
+const uploadProductImages = async (files) => {
+  if (!files || files.length === 0) return [];
+  const uploads = await Promise.all(
+    files.map((f) => uploadToCloudinary(f.buffer, "products"))
+  );
+  return uploads.map((r) => r.secure_url);
+};
 
 // GET all — storefront / public
 export const getAllProducts = asyncHandler(async (req, res) => {
@@ -91,41 +114,10 @@ export const getProductById = asyncHandler(async (req, res) => {
 
 // CREATE — accepts up to 5 images via req.files
 export const createProduct = asyncHandler(async (req, res) => {
-  const {
-    collectionId,
-    categoryId,
-    subCategoryId,
-    name,
-    label,
-    productCode,
-    weight,
-    price,
-    isVisible,
-    isFeatured,
-    isBestseller,
-  } = req.body;
-
-  let images = [];
-  if (req.files && req.files.length > 0) {
-    const uploads = await Promise.all(
-      req.files.map((f) => uploadToCloudinary(f.buffer, "products"))
-    );
-    images = uploads.map((r) => r.secure_url);
-  }
-
+  const images = await uploadProductImages(req.files);
   const product = await ProductRepository.create({
-    collectionId,
-    categoryId,
-    subCategoryId: subCategoryId || null,
-    name,
-    label: label || "",
-    productCode: productCode || "",
-    weight: weight || "",
-    price,
+    ...buildProductFields(req.body),
     images,
-    isVisible: isVisible !== "false",
-    isFeatured: isFeatured === "true" || isFeatured === true,
-    isBestseller: isBestseller === "true" || isBestseller === true,
   });
 
   res.status(201).json({ success: true, data: product });
@@ -138,48 +130,22 @@ export const updateProduct = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: "Product not found" });
   }
 
-  const {
-    collectionId,
-    categoryId,
-    subCategoryId,
-    name,
-    label,
-    productCode,
-    weight,
-    price,
-    isVisible,
-    isFeatured,
-    isBestseller,
-    keepImages,
-  } = req.body;
+  const kept = req.body.keepImages !== undefined
+    ? parseArrayField(req.body.keepImages, product.images)
+    : product.images;
+  const keptSet = new Set(kept);
+  const removed = product.images.filter((url) => !keptSet.has(url));
 
-  const kept = keepImages ? JSON.parse(keepImages) : product.images;
-  const removed = product.images.filter((url) => !kept.includes(url));
-  await Promise.all(removed.map(deleteFromCloudinary));
-
-  let newImages = [];
-  if (req.files && req.files.length > 0) {
-    const uploads = await Promise.all(
-      req.files.map((f) => uploadToCloudinary(f.buffer, "products"))
-    );
-    newImages = uploads.map((r) => r.secure_url);
-  }
+  const [, newImages] = await Promise.all([
+    deleteManyFromCloudinary(removed),
+    uploadProductImages(req.files),
+  ]);
 
   const images = [...kept, ...newImages].slice(0, 5);
 
   const updated = await ProductRepository.findByIdAndUpdate(req.params.id, {
-    collectionId,
-    categoryId,
-    subCategoryId: subCategoryId || null,
-    name,
-    label: label || "",
-    productCode: productCode || "",
-    weight: weight || "",
-    price,
+    ...buildProductFields(req.body),
     images,
-    isVisible: isVisible !== "false",
-    isFeatured: isFeatured === "true" || isFeatured === true,
-    isBestseller: isBestseller === "true" || isBestseller === true,
   });
 
   res.json({ success: true, data: updated });
@@ -204,8 +170,10 @@ export const deleteProduct = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: "Product not found" });
   }
 
-  await Promise.all(product.images.map(deleteFromCloudinary));
-  await ProductRepository.deleteOne({ _id: req.params.id });
+  await Promise.all([
+    deleteManyFromCloudinary(product.images),
+    ProductRepository.deleteOne({ _id: req.params.id }),
+  ]);
 
   res.json({ success: true, message: "Product deleted successfully" });
 });

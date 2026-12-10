@@ -3,35 +3,34 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import User from "../models/userModel.js";
 import { OAuth2Client } from "google-auth-library";
+import asyncHandler from "../middleware/asyncHandler.js";
+import { getJwtSecret } from "../utils/requestHelper.js";
 
 const router = express.Router();
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-const getJwtSecret = () => process.env.JWT_SECRET || "your_secret_key";
+const MOBILE_REGEX = /^[0-9]{10}$/;
+
+const signAuthToken = (userId) =>
+  jwt.sign({ id: userId }, getJwtSecret(), { expiresIn: "7d" });
 
 // Register Route
-router.post("/register", async (req, res) => {
-  try {
+router.post(
+  "/register",
+  asyncHandler(async (req, res) => {
     const { username, mobile, password } = req.body;
 
     if (!username || !mobile || !password) {
-      return res.status(400).json({
-        success: false,
-        message: "All fields are required",
-      });
+      return res.status(400).json({ success: false, message: "All fields are required" });
     }
 
-    const mobileRegex = /^[0-9]{10}$/;
-    if (!mobileRegex.test(mobile)) {
+    if (!MOBILE_REGEX.test(mobile)) {
       return res.status(400).json({
         success: false,
         message: "Please enter a valid 10-digit mobile number",
       });
     }
 
-    const existingUser = await User.findOne({
-      $or: [{ mobile }, { username }],
-    });
-
+    const existingUser = await User.findOne({ $or: [{ mobile }, { username }] }).lean();
     if (existingUser) {
       return res.status(400).json({
         success: false,
@@ -43,41 +42,29 @@ router.post("/register", async (req, res) => {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-
-    const newUser = new User({
+    const newUser = await User.create({
       username,
       mobile,
       password: hashedPassword,
-    });
-    await newUser.save();
-
-    const token = jwt.sign({ id: newUser._id }, getJwtSecret(), {
-      expiresIn: "7d",
     });
 
     res.status(201).json({
       success: true,
       message: "User registered successfully",
-      token,
+      token: signAuthToken(newUser._id),
       user: {
         id: newUser._id,
         username: newUser.username,
         mobile: newUser.mobile,
       },
     });
-  } catch (error) {
-    console.error("Registration error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Error registering user",
-      error: error.message,
-    });
-  }
-});
+  })
+);
 
 // Login Route
-router.post("/login", async (req, res) => {
-  try {
+router.post(
+  "/login",
+  asyncHandler(async (req, res) => {
     const { mobile, password } = req.body;
 
     if (!mobile || !password) {
@@ -87,8 +74,7 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    const mobileRegex = /^[0-9]{10}$/;
-    if (!mobileRegex.test(mobile)) {
+    if (!MOBILE_REGEX.test(mobile)) {
       return res.status(400).json({
         success: false,
         message: "Please enter a valid 10-digit mobile number",
@@ -110,39 +96,23 @@ router.post("/login", async (req, res) => {
       });
     }
 
-    // FIX: added missing await on bcrypt.compare
     const isPasswordValid = await bcrypt.compare(password, user.password);
-
     if (!isPasswordValid) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid password",
-      });
+      return res.status(400).json({ success: false, message: "Invalid password" });
     }
-
-    const token = jwt.sign({ id: user._id }, getJwtSecret(), {
-      expiresIn: "7d",
-    });
 
     res.status(200).json({
       success: true,
       message: "Login Successful",
-      token,
+      token: signAuthToken(user._id),
       user: {
         id: user._id,
         username: user.username,
         mobile: user.mobile,
       },
     });
-  } catch (error) {
-    console.error("Login error:", error);
-    res.status(500).json({
-      success: false,
-      message: "Login error",
-      error: error.message,
-    });
-  }
-});
+  })
+);
 
 // Google OAuth Route
 router.post("/google", async (req, res) => {
@@ -170,13 +140,9 @@ router.post("/google", async (req, res) => {
       await user.save();
     }
 
-    const token = jwt.sign({ id: user._id }, getJwtSecret(), {
-      expiresIn: "7d",
-    });
-
     res.json({
       success: true,
-      token,
+      token: signAuthToken(user._id),
       user: {
         id: user._id,
         name: user.name,
@@ -189,7 +155,6 @@ router.post("/google", async (req, res) => {
     res.status(401).json({
       success: false,
       message: "Google Auth Failed",
-      error: error.message,
     });
   }
 });

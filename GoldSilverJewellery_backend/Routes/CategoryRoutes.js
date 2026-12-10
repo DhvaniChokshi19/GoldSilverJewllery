@@ -3,6 +3,7 @@ import { uploadSingleImage } from "../middleware/upload.js";
 import {
   getCategoriesByCollectionAdmin,
   getCategoriesByCollection,
+  getAllCategories,
   createCategory,
   updateCategory,
   toggleCategoryVisibility,
@@ -11,6 +12,7 @@ import {
 
 const categoryRouter = express.Router();
 
+categoryRouter.get("/", getAllCategories);
 categoryRouter.get("/by-collection/:collectionId", getCategoriesByCollection);
 categoryRouter.get("/admin/by-collection/:collectionId", getCategoriesByCollectionAdmin);
 categoryRouter.post("/", uploadSingleImage("image"), createCategory);

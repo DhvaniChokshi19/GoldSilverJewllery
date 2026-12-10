@@ -4,7 +4,9 @@ import {
   getAllProducts,
   getAllProductsAdmin,
   getProductsByCategoryAdmin,
+  getProductsBySubCategoryAdmin,
   getProductsByCategory,
+  getProductsBySubCategory,
   getProductById,
   createProduct,
   updateProduct,
@@ -17,7 +19,9 @@ const productRouter = express.Router();
 productRouter.get("/", getAllProducts);
 productRouter.get("/admin/all", getAllProductsAdmin);
 productRouter.get("/admin/by-category/:categoryId", getProductsByCategoryAdmin);
+productRouter.get("/admin/by-subcategory/:subCategoryId", getProductsBySubCategoryAdmin);
 productRouter.get("/by-category/:categoryId", getProductsByCategory);
+productRouter.get("/by-subcategory/:subCategoryId", getProductsBySubCategory);
 productRouter.get("/:id", getProductById);
 productRouter.post("/", uploadArrayImages("images", 5), createProduct);
 productRouter.put("/:id", uploadArrayImages("images", 5), updateProduct);
